@@ -7,9 +7,20 @@ import { ArrowRight } from "lucide-react";
 export const dynamic = "force-dynamic";
 export const revalidate = 43200;
 
+const baseUrl =
+  ((process.env.NEXT_PUBLIC_BASE_URL &&
+    process.env.NEXT_PUBLIC_BASE_URL.replace(
+      /^https?:\/\/supplementdecoded\.com/i,
+      "https://www.supplementdecoded.com",
+    )) ||
+    "https://www.supplementdecoded.com") as string;
+
 export const metadata: Metadata = {
-  title: "Expert Authors | Supplement Science",
-  description: "Meet the experts behind Supplement Science.",
+  title: "Expert Authors | SupplementDecoded",
+  description: "Meet the experts behind SupplementDecoded.",
+  alternates: {
+    canonical: `${baseUrl}/author`,
+  },
 };
 
 export default async function AuthorsPage() {

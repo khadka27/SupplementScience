@@ -646,26 +646,32 @@ export default function BlogPostContent({
             </article>
 
             {/* Tags Section - Outside but below the card */}
-            {post.tags && post.tags.length > 0 && (
-              <div className="mt-6 sm:mt-12 mb-8 sm:mb-16 px-3.5 sm:px-6">
-                <h4 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-3 sm:mb-6 flex items-center gap-3">
-                  <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
-                  Explore Related Topics
-                  <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
-                </h4>
-                <div className="flex flex-wrap gap-2 sm:gap-2.5">
-                  {post.tags.map((tag: any) => (
-                    <Link
-                      key={tag.id}
-                      href={`/tag/${tag.slug}`}
-                      className="px-3 py-1.5 sm:px-5 sm:py-2.5 bg-white dark:bg-[#0D1217] border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-600 hover:text-emerald-600 dark:hover:text-emerald-400 hover:shadow-xs transition-all"
-                    >
-                      # {tag.name}
-                    </Link>
-                  ))}
+            {(() => {
+              const validTags = (post.tags || [])
+                .map((rawTag: any) => rawTag?.tag || rawTag)
+                .filter((t: any) => t && t.slug && t.name);
+              if (validTags.length === 0) return null;
+              return (
+                <div className="mt-6 sm:mt-12 mb-8 sm:mb-16 px-3.5 sm:px-6">
+                  <h4 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-3 sm:mb-6 flex items-center gap-3">
+                    <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
+                    Explore Related Topics
+                    <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
+                  </h4>
+                  <div className="flex flex-wrap gap-2 sm:gap-2.5">
+                    {validTags.map((tag: any) => (
+                      <Link
+                        key={tag.id || tag.slug}
+                        href={`/tag/${tag.slug}`}
+                        className="px-3 py-1.5 sm:px-5 sm:py-2.5 bg-white dark:bg-[#0D1217] border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-600 hover:text-emerald-600 dark:hover:text-emerald-400 hover:shadow-xs transition-all"
+                      >
+                        # {tag.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Newsletter Subscription */}
             <div className="mt-6 sm:mt-8 mb-8 sm:mb-16 px-1 sm:px-6">

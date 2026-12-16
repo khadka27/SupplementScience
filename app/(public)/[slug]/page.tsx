@@ -14,6 +14,7 @@ import {
 } from "@/lib/schema";
 import { normalizeSlug } from "@/lib/utils";
 import PaginationControls from "@/components/PaginationControls";
+import { getRelatedPosts } from "@/lib/related-posts";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 10;
@@ -134,6 +135,73 @@ async function getData(slug: string, page: number = 1) {
         ...post,
         tags: post.tags?.map((pt: any) => pt.tag).filter(Boolean) || [],
       },
+    };
+  }
+
+  const TOPIC_HUBS: Record<string, { name: string; description: string; keywords: string[] }> = {
+    recalls: {
+      name: "Supplement Recalls & FDA Warnings",
+      description: "Verified FDA recall notices, undeclared drug warnings, and tainted batch alerts for dietary supplements.",
+      keywords: ["recall", "fda", "warning", "undeclared", "tainted", "contamination"],
+    },
+    "blood-thinners": {
+      name: "Blood Thinners & Supplement Interactions",
+      description: "Clinical evidence on dietary supplement interactions with anticoagulants, antiplatelets, and bleeding risk.",
+      keywords: ["blood thinner", "warfarin", "bleeding", "anticoagulant", "ginkgo", "turmeric"],
+    },
+    "blood-sugar": {
+      name: "Blood Sugar & Metabolic Health",
+      description: "Human clinical trial evaluations of supplements targeting glycemic control, insulin sensitivity, and metabolic health.",
+      keywords: ["blood sugar", "glucose", "insulin", "glycemic", "berberine", "metabolic"],
+    },
+    memory: {
+      name: "Memory & Cognitive Health",
+      description: "Evidence-based monographs and reviews on nootropics, neurogenesis, and cognitive support supplements.",
+      keywords: ["memory", "cognitive", "brain", "nootropic", "lion's mane", "focus"],
+    },
+  };
+
+  if (TOPIC_HUBS[slug]) {
+    const hub = TOPIC_HUBS[slug];
+    const matchingPosts = await prisma.post.findMany({
+      where: {
+        status: "PUBLISHED",
+        OR: hub.keywords.flatMap((kw) => [
+          { title: { contains: kw, mode: "insensitive" as const } },
+          { excerpt: { contains: kw, mode: "insensitive" as const } },
+          { slug: { contains: kw.replace(/\s+/g, "-"), mode: "insensitive" as const } },
+        ]),
+      },
+      include: {
+        author: { select: { name: true, slug: true, avatarUrl: true } },
+        category: { select: { name: true, slug: true, isHub: true } },
+        tags: { include: { tag: { select: { name: true, slug: true } } } },
+      },
+      orderBy: { publishedAt: "desc" },
+      take: PAGE_SIZE,
+    });
+
+    return {
+      type: "category" as const,
+      category: {
+        id: `topic-${slug}`,
+        name: hub.name,
+        slug,
+        description: hub.description,
+        isHub: true,
+        imageUrl: null,
+        metaTitle: hub.name,
+        metaDescription: hub.description,
+      },
+      totalPosts: matchingPosts.length,
+      totalPages: 1,
+      currentPage: 1,
+      pageSize: PAGE_SIZE,
+      mainArticle: null,
+      posts: matchingPosts.map((p) => ({
+        ...p,
+        tags: p.tags?.map((pt: any) => pt.tag).filter(Boolean) || [],
+      })),
     };
   }
 
@@ -337,7 +405,7 @@ export default async function GenericSlugPage({ params, searchParams }: Props) {
         />
         <BlogPostContent
           post={post as any}
-          relatedPosts={[]}
+          relatedPosts={await getRelatedPosts(post.id, post.categoryId, post.postType, 3) as any}
           prevPost={null}
           nextPost={null}
         />

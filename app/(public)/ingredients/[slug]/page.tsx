@@ -8,6 +8,7 @@ import {
   generateBreadcrumbSchema,
   generateEditorialTeamSchema,
 } from "@/lib/schema";
+import { getRelatedPosts } from "@/lib/related-posts";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 10;
@@ -233,6 +234,8 @@ export default async function IngredientPage({ params }: Props) {
     reviewedBy: post.reviewedBy || "SupplementDecoded Research Editorial Team",
   };
 
+  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 3);
+
   return (
     <>
       <script
@@ -252,7 +255,7 @@ export default async function IngredientPage({ params }: Props) {
 
       <BlogPostContent
         post={enrichedPost as any}
-        relatedPosts={[]}
+        relatedPosts={relatedPosts as any}
         prevPost={null}
         nextPost={null}
       />

@@ -15,7 +15,7 @@ function absoluteImageUrl(url: string | null | undefined): string | undefined {
 export const revalidate = 3600; // revalidate every hour
 export const dynamic = "force-dynamic";
 
-const REVISION_DATE = new Date("2026-11-21T00:00:00.000Z");
+const REVISION_DATE = new Date("2026-12-16T00:00:00.000Z");
 
 const staticPages: MetadataRoute.Sitemap = [
   {
@@ -35,6 +35,12 @@ const staticPages: MetadataRoute.Sitemap = [
     lastModified: REVISION_DATE,
     changeFrequency: "weekly",
     priority: 0.9,
+  },
+  {
+    url: `${baseUrl}/safety-measures`,
+    lastModified: REVISION_DATE,
+    changeFrequency: "weekly",
+    priority: 0.8,
   },
   {
     url: `${baseUrl}/category`,
@@ -209,7 +215,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-    return [...staticPages, ...postUrls, ...categoryUrls, ...tagUrls, ...authorUrls];
+    const topicHubSlugs = ["recalls", "blood-thinners", "blood-sugar", "memory"];
+    const existingCatSlugs = new Set(categories.map((c) => c.slug));
+    const topicHubUrls = topicHubSlugs
+      .filter((s) => !existingCatSlugs.has(s))
+      .map((s) => ({
+        url: `${baseUrl}/${s}`,
+        lastModified: REVISION_DATE,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      }));
+
+    return [...staticPages, ...postUrls, ...categoryUrls, ...topicHubUrls, ...tagUrls, ...authorUrls];
   } catch {
     // Return static pages only if DB is unavailable at build time
     return staticPages;

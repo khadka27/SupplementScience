@@ -7,6 +7,7 @@ import {
   generateBreadcrumbSchema,
   generateEditorialTeamSchema,
 } from "@/lib/schema";
+import { getRelatedPosts } from "@/lib/related-posts";
 import { normalizeSlug } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -214,6 +215,8 @@ export default async function CategorizedPostPage({ params }: Props) {
     baseUrl,
   );
 
+  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 3);
+
   return (
     <>
       <script
@@ -232,7 +235,7 @@ export default async function CategorizedPostPage({ params }: Props) {
       />
       <BlogPostContent
         post={post as any}
-        relatedPosts={[]}
+        relatedPosts={relatedPosts as any}
         prevPost={null}
         nextPost={null}
       />

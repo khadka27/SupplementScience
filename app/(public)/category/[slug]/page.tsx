@@ -27,8 +27,12 @@ async function getData(slug: string, page: number = 1) {
     },
   });
 
-  if (!category || category.isHub) {
+  if (!category) {
     return null;
+  }
+
+  if (category.isHub) {
+    redirect(`/${category.slug}`);
   }
 
   const totalPosts = category._count.posts;

@@ -654,7 +654,7 @@ export default async function Home() {
                 {categories.map((category) => {
                   const Icon = categoryIcons[category.name] || Leaf;
                   return (
-                    <Link key={category.id} href={`/category/${category.slug}`} className="group">
+                    <Link key={category.id} href={(category as any).isHub ? `/${category.slug}` : `/category/${category.slug}`} className="group">
                       <div className="relative h-full bg-white dark:bg-[#0C1117] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl overflow-hidden hover:border-[#0E3B2F]/50 dark:hover:border-emerald-700/60 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-4 sm:p-6 flex flex-col items-center text-center">
                         <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#0E3B2F] to-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                         <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 mb-3 sm:mb-4 rounded-xl sm:rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:bg-gradient-to-br group-hover:from-[#0E3B2F] group-hover:to-emerald-600 transition-all duration-300 border border-slate-200 dark:border-slate-700 group-hover:border-transparent group-hover:shadow-lg group-hover:shadow-emerald-900/20">

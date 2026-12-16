@@ -42,8 +42,13 @@ export function getPostHref(post: {
   category?: { slug: string; name: string; isHub?: boolean } | null;
 }) {
   const categorySlug = post.category?.slug?.toLowerCase();
+  const normalizedPostSlug =
+    post.slug?.toLowerCase() === "omega 3 fatty acids" ||
+    post.slug?.toLowerCase() === "omega-3-fatty-acids"
+      ? "omega-3"
+      : post.slug;
   if (post.postType === "ingredient" || categorySlug === "ingredients") {
-    return `/ingredients/${post.slug}`;
+    return `/ingredients/${normalizedPostSlug}`;
   }
   if (post.postType === "guide") {
     return `/guides/${post.slug}`;
