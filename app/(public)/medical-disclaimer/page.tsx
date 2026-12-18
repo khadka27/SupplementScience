@@ -160,10 +160,7 @@ export default function MedicalDisclaimerPage() {
 
               <h2>Monetization and Independence Policy</h2>
               <p>
-                This website operates with complete financial and editorial independence. We do not participate in affiliate commission programs, sponsored product placements, paid brand partnerships, manufacturer referral schemes, or commercial display advertising.
-              </p>
-              <p>
-                No commercial entity, advertiser, or supplement manufacturer exercises input into or influence over our research syntheses, clinical trial evaluations, or regulatory safety reports.
+                SupplementDecoded takes no affiliate commissions, no sponsored content, and no manufacturer money. Contextual network advertising such as Google AdSense may appear on the site and does not influence coverage.
               </p>
               <p>
                 Any external links are provided solely for scientific context and reference purposes.

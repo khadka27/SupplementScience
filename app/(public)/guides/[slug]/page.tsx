@@ -120,7 +120,7 @@ export default async function GuidePage({ params }: Props) {
     tags: post.tags?.map((pt: any) => pt.tag).filter(Boolean) || [],
   };
 
-  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 3);
+  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 6);
 
   return (
     <>

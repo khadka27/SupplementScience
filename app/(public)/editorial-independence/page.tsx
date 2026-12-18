@@ -187,18 +187,13 @@ export default function EditorialIndependencePage() {
                 are provided solely for educational and informational purposes.
               </p>
 
-              <h2>No Sponsored Content or Advertising</h2>
+              <h2>No Sponsored Content or Manufacturer Money</h2>
               <p>
-                SupplementDecoded does not publish sponsored content, paid
-                promotions, or advertising placements.
+                SupplementDecoded takes no affiliate commissions, no sponsored content, and no manufacturer money. Contextual network advertising such as Google AdSense may appear on the site and does not influence coverage.
               </p>
               <p>
                 We do not accept payment, incentives, or compensation in
                 exchange for product coverage, analysis, or editorial inclusion.
-              </p>
-              <p>
-                Content is not influenced by commercial relationships or
-                financial considerations.
               </p>
 
               <h2>No Product Endorsements or Recommendations</h2>

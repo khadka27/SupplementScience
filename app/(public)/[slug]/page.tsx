@@ -405,7 +405,7 @@ export default async function GenericSlugPage({ params, searchParams }: Props) {
         />
         <BlogPostContent
           post={post as any}
-          relatedPosts={await getRelatedPosts(post.id, post.categoryId, post.postType, 3) as any}
+          relatedPosts={await getRelatedPosts(post.id, post.categoryId, post.postType, 6) as any}
           prevPost={null}
           nextPost={null}
         />

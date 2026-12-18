@@ -215,7 +215,7 @@ export default async function CategorizedPostPage({ params }: Props) {
     baseUrl,
   );
 
-  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 3);
+  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 6);
 
   return (
     <>

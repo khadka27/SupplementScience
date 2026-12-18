@@ -673,6 +673,34 @@ export default function BlogPostContent({
               );
             })()}
 
+            {/* Recall & Safety Alerts Signup Callout (for recall/safety articles) */}
+            {(post.category?.slug === "supplement-safety" ||
+              post.slug?.includes("recall") ||
+              post.slug?.includes("fda-warning") ||
+              post.title?.toLowerCase().includes("recall") ||
+              post.title?.toLowerCase().includes("fda warning")) && (
+              <div className="mt-6 sm:mt-8 mb-6 px-1 sm:px-6">
+                <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/20 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h4 className="text-sm sm:text-base font-bold text-amber-950 dark:text-amber-200">
+                      Get FDA Recall &amp; Tainted Supplement Alerts
+                    </h4>
+                    <p className="text-xs sm:text-sm text-amber-900/80 dark:text-amber-200/75 mt-1">
+                      Free double opt-in email alerts when new FDA warnings, undeclared drug findings, or recalls are published.
+                    </p>
+                  </div>
+                  <a
+                    href="https://supplementdecoded.kit.com/recall-alerts"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0"
+                  >
+                    Join Recall Alerts →
+                  </a>
+                </div>
+              </div>
+            )}
+
             {/* Newsletter Subscription */}
             <div className="mt-6 sm:mt-8 mb-8 sm:mb-16 px-1 sm:px-6">
               <NewsletterForm />

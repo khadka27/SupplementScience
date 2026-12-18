@@ -234,6 +234,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/editorial-independence"
+                  className="text-stone-400 hover:text-emerald-300 transition-colors block py-0.5"
+                >
+                  Editorial Independence
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/fact-checking"
                   className="text-stone-400 hover:text-emerald-300 transition-colors block py-0.5"
                 >
@@ -263,6 +271,16 @@ export function Footer() {
                 >
                   Report a Suspicious Product
                 </Link>
+              </li>
+              <li>
+                <a
+                  href="https://supplementdecoded.kit.com/recall-alerts"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-400 hover:text-emerald-300 transition-colors block py-0.5 font-semibold"
+                >
+                  FDA Recall Alerts (Email)
+                </a>
               </li>
             </ul>
           </div>

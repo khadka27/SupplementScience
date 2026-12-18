@@ -4,7 +4,7 @@ export async function getRelatedPosts(
   currentPostId: string,
   categoryId?: string | null,
   postType?: string | null,
-  limit: number = 3,
+  limit: number = 6,
 ) {
   try {
     const baseSelect = {

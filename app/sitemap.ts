@@ -49,12 +49,6 @@ const staticPages: MetadataRoute.Sitemap = [
     priority: 0.8,
   },
   {
-    url: `${baseUrl}/author`,
-    lastModified: REVISION_DATE,
-    changeFrequency: "monthly",
-    priority: 0.7,
-  },
-  {
     url: `${baseUrl}/about`,
     lastModified: REVISION_DATE,
     changeFrequency: "monthly",

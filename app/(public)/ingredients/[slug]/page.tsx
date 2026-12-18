@@ -234,7 +234,7 @@ export default async function IngredientPage({ params }: Props) {
     reviewedBy: post.reviewedBy || "SupplementDecoded Research Editorial Team",
   };
 
-  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 3);
+  const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 6);
 
   return (
     <>
