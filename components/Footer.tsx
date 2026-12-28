@@ -22,7 +22,7 @@ const TRUST_PILLARS = [
   {
     icon: FlaskConical,
     title: "Evidence From Trusted Sources",
-    desc: "FDA, NIH, and peer-reviewed research, cited on every page.",
+    desc: "FDA, NIH, and peer-reviewed research, with sources cited.",
   },
   {
     icon: ShieldCheck,
@@ -133,16 +133,7 @@ export function Footer() {
             {/* Social & Direct Channels */}
             <div className="flex items-center gap-3 pt-1">
               <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Follow SupplementDecoded on X / Twitter"
-                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:border-emerald-500/60 hover:bg-emerald-950/40 text-stone-400 hover:text-emerald-300 flex items-center justify-center transition-all"
-              >
-                <Twitter className="w-4 h-4" />
-              </a>
-              <a
-                href="https://youtube.com"
+                href="https://www.youtube.com/@SupplementDecodedReviews"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="SupplementDecoded on YouTube"
@@ -151,13 +142,22 @@ export function Footer() {
                 <Youtube className="w-4 h-4" />
               </a>
               <a
-                href="https://instagram.com"
+                href="https://www.pinterest.com/supplementdecoded/"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="SupplementDecoded on Instagram"
-                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:border-emerald-500/60 hover:bg-emerald-950/40 text-stone-400 hover:text-emerald-300 flex items-center justify-center transition-all"
+                aria-label="SupplementDecoded on Pinterest"
+                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:border-emerald-500/60 hover:bg-emerald-950/40 text-stone-400 hover:text-emerald-300 flex items-center justify-center transition-all text-xs font-bold"
               >
-                <Instagram className="w-4 h-4" />
+                P
+              </a>
+              <a
+                href="https://www.facebook.com/profile.php?id=61597154758070"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="SupplementDecoded on Facebook"
+                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:border-emerald-500/60 hover:bg-emerald-950/40 text-stone-400 hover:text-emerald-300 flex items-center justify-center transition-all text-xs font-bold"
+              >
+                f
               </a>
             </div>
 
@@ -234,6 +234,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/correction-policy"
+                  className="text-stone-400 hover:text-emerald-300 transition-colors block py-0.5"
+                >
+                  Correction Policy
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/editorial-independence"
                   className="text-stone-400 hover:text-emerald-300 transition-colors block py-0.5"
                 >
@@ -292,7 +300,7 @@ export function Footer() {
                 The Evidence Digest
               </h4>
               <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/60">
-                Bi-Weekly
+                Email
               </span>
             </div>
 
@@ -348,7 +356,7 @@ export function Footer() {
             )}
 
             <p className="text-[10px] text-stone-500 font-mono">
-              100% privacy protected. No affiliate tracking. One-click unsubscribe anytime.
+              Recall alerts by email. No affiliate tracking. One-click unsubscribe anytime.
             </p>
           </div>
 

@@ -97,7 +97,7 @@ export default async function GuidesPage({ searchParams }: Props) {
             Comprehensive Guides
           </h1>
           <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-            Explore our expert-verified library of comprehensive guides, clinical breakdown protocols, and supplement research.
+            Explore our evidence-led library of comprehensive guides, clinical breakdown protocols, and supplement research.
           </p>
         </div>
 

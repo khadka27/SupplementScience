@@ -48,7 +48,7 @@ export default function TermsPage() {
             Please read these terms carefully before using our website.
           </p>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs">
-            <span>Last Updated: October 26, 2026</span>
+            <span>Last Updated: December 28, 2026</span>
           </div>
         </div>
       </section>
@@ -138,6 +138,12 @@ export default function TermsPage() {
               <p>Use of this website is at your own discretion.</p>
 
               <h2>Intellectual Property</h2>
+              <p>
+                All original editorial text, research syntheses, and site design elements on SupplementDecoded are the property of SupplementDecoded, excluding third-party product packaging imagery, trademarks, or regulatory screenshots used editorially for identification, critique, and consumer safety reporting.
+              </p>
+              <p>
+                <strong>Copyright &amp; Takedown Procedure:</strong> If you believe content on this site infringes your copyright, please submit a written notice identifying the copyrighted work, the exact URL on SupplementDecoded, and your contact details via our <Link href="/contact">Contact page</Link> or by emailing <strong>team@supplementdecoded.com</strong>. We review and respond to valid takedown requests promptly.
+              </p>
               <p>
                 All original content on this website, including:
               </p>

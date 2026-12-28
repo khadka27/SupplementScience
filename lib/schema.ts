@@ -19,7 +19,7 @@ export function generateOrganizationSchema(
     description:
       "Independent, evidence-based supplement information. No affiliate links, no sponsored content, no manufacturer compensation.",
     publishingPrinciples: `${cleanBaseUrl}/editorial-policy`,
-    correctionsPolicy: `${cleanBaseUrl}/editorial-policy`,
+    correctionsPolicy: `${cleanBaseUrl}/correction-policy`,
     ethicsPolicy: `${cleanBaseUrl}/editorial-independence`,
     knowsAbout: [
       "Dietary Supplements",

@@ -103,8 +103,8 @@ export default function RelatedPosts({
   currentPostId,
 }: RelatedPostsProps) {
   const displayPosts = currentPostId
-    ? posts.filter((p) => p.id !== currentPostId).slice(0, 3)
-    : posts.slice(0, 3);
+    ? posts.filter((p) => p.id !== currentPostId).slice(0, 6)
+    : posts.slice(0, 6);
 
   if (displayPosts.length === 0) return null;
 

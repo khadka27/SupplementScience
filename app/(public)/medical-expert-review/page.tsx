@@ -10,9 +10,9 @@ const baseUrl = ((process.env.NEXT_PUBLIC_BASE_URL &&
   "https://www.supplementdecoded.com") as string;
 
 export const metadata: Metadata = {
-  title: "Medical / Expert Review Policy",
+  title: "Editorial Review Policy",
   description:
-    "Learn how our medical and expert review process ensures accurate, balanced, and responsible health information. Understand our standards for scientific accuracy and transparency.",
+    "Learn how our editorial review process ensures accurate, balanced, and responsible supplement information.",
   alternates: {
     canonical: `${baseUrl}/medical-expert-review`,
   },
@@ -46,7 +46,7 @@ export default function MedicalExpertReviewPage() {
             <ShieldCheck className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-600 dark:text-emerald-400 drop-shadow-sm" />
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-4 tracking-tight text-slate-900 dark:text-white">
-            Medical / Expert Review Policy
+            Editorial Review Policy
           </h1>
           <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-300 mb-6 max-w-2xl mx-auto leading-relaxed">
             How we ensure accuracy, balance, and responsible health communication through expert review.

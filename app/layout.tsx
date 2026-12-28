@@ -18,10 +18,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
     default: "Supplement Research & Ingredient Safety | SupplementDecoded",
-    template: "%s | SupplementDecoded",
+    template: "%s",
   },
   description:
-    "Explore evidence-based supplement research, ingredient analysis, clinical trials, dosage information and safety concerns. Independent research without sponsored recommendations.",
+    "Explore evidence-based supplement research, ingredient analysis, clinical trials, dosage information, and safety concerns. Independent, unsponsored.",
   keywords: [
     "supplements",
     "dietary supplements",
@@ -72,6 +72,9 @@ export const metadata: Metadata = {
   verification: {
     // Replace with Google Search Console verification token when available
   },
+  other: {
+    "p:domain_verify": "034c5da80bb214294aff2d129a90f982",
+  },
 };
 
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -79,6 +82,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ClarityProvider } from "@/components/ClarityProvider";
 import { BackToTop } from "@/components/BackToTop";
+import { CookieConsent } from "@/components/CookieConsent";
 
 export default function RootLayout({
   children,
@@ -169,6 +173,7 @@ export default function RootLayout({
               {children}
             </main>
             <BackToTop />
+            <CookieConsent />
             <Toaster />
           </ThemeProvider>
         </AuthProvider>

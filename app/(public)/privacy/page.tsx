@@ -48,7 +48,7 @@ export default function PrivacyPage() {
             We are committed to transparency and the responsible handling of your data.
           </p>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs">
-            <span>Last Updated: October 26, 2026</span>
+            <span>Last Updated: December 28, 2026</span>
           </div>
         </div>
       </section>
@@ -130,6 +130,12 @@ export default function PrivacyPage() {
               </p>
 
               <h2>Analytics and Cookie Choices</h2>
+              <p>
+                We use Google Analytics 4 (GA4) to understand aggregate site traffic and improve our educational resources. We also use Kit (ConvertKit) as our email service provider for our double opt-in FDA recall and safety alerts mailing list.
+              </p>
+              <p>
+                <strong>EEA, UK, and Switzerland Consent &amp; US State Opt-Out:</strong> Readers in the European Economic Area (EEA), the United Kingdom, and Switzerland are presented with a consent banner before non-essential cookies or personalized advertising scripts load. Residents of US states with applicable privacy laws (such as California, Virginia, Colorado, Connecticut, and Utah) have the right to opt out of targeted advertising or data sharing at any time via the cookie preferences banner or by contacting us.
+              </p>
               <p>
                 This website uses limited analytics tools, such as Google Analytics, to understand how visitors interact with content and to improve clarity and usability.
               </p>

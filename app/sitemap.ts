@@ -67,6 +67,12 @@ const staticPages: MetadataRoute.Sitemap = [
     priority: 0.6,
   },
   {
+    url: `${baseUrl}/correction-policy`,
+    lastModified: REVISION_DATE,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  },
+  {
     url: `${baseUrl}/medical-disclaimer`,
     lastModified: REVISION_DATE,
     changeFrequency: "monthly",

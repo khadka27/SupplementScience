@@ -75,8 +75,73 @@ export default function BlogPostContent({
   const articleContentRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
-  const sanitizedContent = useMemo(() => {
-    return DOMPurify.sanitize(prepareContent(post.content));
+  const { processedContent, tocHeadings, faqSchema } = useMemo(() => {
+    const rawHtml = DOMPurify.sanitize(prepareContent(post.content));
+    const headings: { id: string; text: string; level: number }[] = [];
+    let headingIdx = 0;
+
+    const withIds = rawHtml.replace(
+      /<(h[23])([^>]*)>([\s\S]*?)<\/\1>/gi,
+      (match, tag: string, attrs: string, inner: string) => {
+        const text = inner.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        const existingId = attrs.match(/\sid=["']([^"']+)["']/i)?.[1];
+        const slugId =
+          existingId ||
+          text
+            .toLowerCase()
+            .replace(/[^a-z0-9\s-]/g, "")
+            .trim()
+            .replace(/\s+/g, "-")
+            .slice(0, 60) ||
+          `heading-${headingIdx}`;
+        headingIdx++;
+        if (text) {
+          headings.push({
+            id: slugId,
+            text,
+            level: tag.toLowerCase() === "h2" ? 2 : 3,
+          });
+        }
+        if (existingId) return match;
+        return `<${tag}${attrs} id="${slugId}">${inner}</${tag}>`;
+      },
+    );
+
+    // Extract visible FAQ pairs from FAQ section
+    const faqs: Array<{ question: string; answer: string }> = [];
+    const faqSectionMatch = withIds.match(
+      /<h2[^>]*>[\s\S]*?(?:frequently asked questions|faq)[\s\S]*?<\/h2>([\s\S]*?)(?=<h2[^>]*>|$)/i,
+    );
+    if (faqSectionMatch) {
+      const faqBody = faqSectionMatch[1];
+      const qRegex = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+      let m: RegExpExecArray | null;
+      while ((m = qRegex.exec(faqBody)) !== null) {
+        const question = m[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        const answer = m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        if (question && answer) {
+          faqs.push({ question, answer });
+        }
+      }
+    }
+
+    const schema =
+      faqs.length > 0
+        ? {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faqs.map((faq) => ({
+              "@type": "Question",
+              name: faq.question,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: faq.answer,
+              },
+            })),
+          }
+        : null;
+
+    return { processedContent: withIds, tocHeadings: headings, faqSchema: schema };
   }, [post.content]);
 
   const displayExcerpt = useMemo(() => {
@@ -103,7 +168,10 @@ export default function BlogPostContent({
   }, [post.factCheckedBy]);
 
   const getSummaryLinks = (articleUrl: string) => {
-    const promptText = `Summarize this article and key takeaways: ${articleUrl}`;
+    const fullUrl = articleUrl.startsWith("http")
+      ? articleUrl
+      : `https://www.supplementdecoded.com${articleUrl.startsWith("/") ? "" : "/"}${articleUrl}`;
+    const promptText = `Summarize this article and key takeaways: ${fullUrl}`;
     const query = encodeURIComponent(promptText);
 
     return {
@@ -499,7 +567,7 @@ export default function BlogPostContent({
                   <span>Contents</span>
                 </div>
                 <div className="overflow-y-auto overflow-x-hidden pr-1 scrollbar-thin scrollbar-thumb-primary/30 scrollbar-track-transparent">
-                  <TableOfContents />
+                  <TableOfContents initialHeadings={tocHeadings} />
                 </div>
               </div>
             </div>
@@ -528,7 +596,7 @@ export default function BlogPostContent({
                       </div>
                     </summary>
                     <div className="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800 max-h-[50vh] overflow-y-auto pr-1 scrollbar-thin">
-                      <TableOfContents />
+                      <TableOfContents initialHeadings={tocHeadings} />
                     </div>
                   </details>
                 </div>
@@ -586,13 +654,23 @@ export default function BlogPostContent({
                   </div>
                 </div>
 
+                {/* FAQPage JSON-LD from visible FAQ */}
+                {faqSchema && (
+                  <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{
+                      __html: JSON.stringify(faqSchema),
+                    }}
+                  />
+                )}
+
                 {/* Main Article Content */}
                 <div
                   ref={articleContentRef}
                   className="prose prose-base sm:prose-lg dark:prose-invert max-w-none blog-content-enhanced break-words
                   /* Headings and Spacing handled by global css */"
                   dangerouslySetInnerHTML={{
-                    __html: sanitizedContent,
+                    __html: processedContent,
                   }}
                 />
 
@@ -751,7 +829,13 @@ export default function BlogPostContent({
                     Recommended Reading
                   </h3>
                   <Link
-                    href="/blog"
+                    href={
+                      post.category
+                        ? post.category.isHub
+                          ? `/${post.category.slug}`
+                          : `/category/${post.category.slug}`
+                        : "/category/supplement-safety"
+                    }
                     className="text-emerald-700 dark:text-emerald-400 hover:underline font-bold text-xs sm:text-sm tracking-wider uppercase"
                   >
                     View All

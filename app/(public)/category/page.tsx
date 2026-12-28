@@ -103,7 +103,7 @@ export default async function CategoriesPage() {
             Content Categories
           </h1>
           <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-            Explore our expert-verified library of supplement guides, ingredient analyses, and wellness research organized by clinical category.
+            Explore our evidence-led library of supplement guides, ingredient analyses, and safety research organized by category.
           </p>
         </div>
 

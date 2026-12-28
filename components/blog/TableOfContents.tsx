@@ -3,14 +3,18 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-interface TOCItem {
+export interface TOCItem {
   id: string;
   text: string;
   level: number;
 }
 
-export default function TableOfContents() {
-  const [toc, setToc] = useState<TOCItem[]>([]);
+export default function TableOfContents({
+  initialHeadings = [],
+}: {
+  initialHeadings?: TOCItem[];
+}) {
+  const [toc, setToc] = useState<TOCItem[]>(initialHeadings);
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {

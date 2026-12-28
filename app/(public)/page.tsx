@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     absolute: "Supplement Research & Ingredient Safety | SupplementDecoded",
   },
   description:
-    "Explore evidence-based supplement research, ingredient analysis, clinical trials, dosage information and safety concerns. Independent research without sponsored recommendations.",
+    "Evidence-based supplement research, ingredient analysis, clinical trials, and safety warnings. Independent and unsponsored.",
   alternates: {
     canonical: baseUrl,
   },

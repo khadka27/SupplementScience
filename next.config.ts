@@ -115,6 +115,16 @@ const nextConfig = {
         destination: "/joint-pain/joint-pain-management-guide",
         permanent: true,
       },
+      {
+        source: "/blog",
+        destination: "/category/supplement-safety",
+        permanent: true,
+      },
+      {
+        source: "/category/ingredients",
+        destination: "/ingredients",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

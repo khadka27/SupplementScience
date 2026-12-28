@@ -1,8 +1,18 @@
 import prisma from "@/lib/prisma";
+import type { Metadata } from "next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Home, Search } from "lucide-react";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Page Not Found (404)",
+  description: "The requested page could not be found on SupplementDecoded.",
+  robots: {
+    index: false,
+    follow: true,
+  },
+};
 
 async function getCategories(): Promise<any[]> {
   try {
@@ -83,7 +93,7 @@ export default async function NotFound() {
                 Go Home
               </Button>
             </Link>
-            <Link href="/blog">
+            <Link href="/category/supplement-safety">
               <Button
                 variant="outline"
                 size="lg"

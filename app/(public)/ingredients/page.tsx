@@ -30,9 +30,9 @@ const baseUrl =
     "https://www.supplementdecoded.com") as string);
 
 export const metadata: Metadata = {
-  title: "Clinical Supplement Ingredients Library | Evidence-Based Monographs",
+  title: "Supplement Ingredients Library",
   description:
-    "Explore independent, peer-reviewed monographs of supplement ingredients. Analyzed for human clinical trial efficacy, standardized bioactive extracts, therapeutic dose ranges, and contraindications.",
+    "Explore independent supplement ingredient monographs analyzed for human clinical trial efficacy, standardized extracts, dosage ranges, and safety.",
   alternates: {
     canonical: `${baseUrl}/ingredients`,
   },

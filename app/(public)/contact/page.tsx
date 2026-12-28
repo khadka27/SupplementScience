@@ -73,7 +73,7 @@ const DIRECT_DESKS = [
   {
     title: "Press, Media & Commentary",
     email: "press@supplementdecoded.com",
-    sla: "Same-day response",
+    sla: "Reviewed by our team",
     badge: "Media Inquiries",
     desc: "Expert toxicology commentary on FDA warning letters, regulatory recalls, and dietary supplement policy.",
     icon: Mail,
@@ -137,11 +137,11 @@ export default function ContactPage() {
             <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-mono text-stone-500 dark:text-stone-400">
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#0E3B2F] dark:text-emerald-400 shrink-0" />
-                <span>100% Confidential Triage</span>
+                <span>Confidential Contact Route</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-[#0E3B2F] dark:text-emerald-400 shrink-0" />
-                <span>24–48h Editorial SLA</span>
+                <span>We Read Every Message</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -324,7 +324,7 @@ export default function ContactPage() {
               </h2>
               <p className="text-emerald-100/85 text-xs sm:text-sm leading-relaxed mb-8">
                 Explore our independent research library with therapeutic dosing thresholds,
-                bioavailability rankings, and heavy metal screens — 100% free of sponsor influence.
+                bioavailability rankings, and heavy metal screens — independent of sponsor influence.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">

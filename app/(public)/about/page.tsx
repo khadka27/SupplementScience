@@ -28,7 +28,7 @@ const baseUrl = (
 export const metadata: Metadata = {
   title: "About Our Research & Editorial Charter",
   description:
-    "SupplementDecoded is an independent educational monograph database. We evaluate dietary supplement ingredients using double-blind human RCTs, bioavailability kinetics, and zero commercial sponsor influence.",
+    "SupplementDecoded is an independent supplement research database evaluating ingredients, clinical trials, and safety with zero sponsor influence.",
   alternates: {
     canonical: `${baseUrl}/about`,
   },
@@ -57,9 +57,9 @@ export const metadata: Metadata = {
 };
 
 const STATS = [
-  { value: "100%", label: "Peer-Reviewed Evidence", sub: "Double-blind, placebo-controlled trials" },
+  { value: "Evidence-Led", label: "Source-Cited Research", sub: "FDA, NIH, and peer-reviewed studies" },
   { value: "0%", label: "Sponsor Influence", sub: "Independent research charter" },
-  { value: "100%", label: "Editorial Fact-Checked", sub: "Clinical evidence oversight" },
+  { value: "Editorial", label: "Fact-Checking Process", sub: "Structured source verification" },
   { value: "USP / WHO", label: "Purity Standards", sub: "Heavy metal screening limits" },
 ];
 
@@ -160,11 +160,11 @@ export default function AboutPage() {
             <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-mono text-stone-500 dark:text-stone-400">
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#0E3B2F] dark:text-emerald-400 shrink-0" />
-                <span>100% Sponsor-Independent</span>
+                <span>Independent of Sponsors</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <FlaskConical className="w-4 h-4 text-[#0E3B2F] dark:text-emerald-400 shrink-0" />
-                <span>Human RCT Evidence Only</span>
+                <span>Evidence-Led &amp; Source-Cited</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
