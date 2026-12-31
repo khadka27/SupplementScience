@@ -107,20 +107,47 @@ export default function BlogPostContent({
       },
     );
 
-    // Extract visible FAQ pairs from FAQ section
+    // Extract visible FAQ pairs from FAQ section (supports h3/h4, strong-question paragraphs, and details/summary)
     const faqs: Array<{ question: string; answer: string }> = [];
+    const stripTags = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     const faqSectionMatch = withIds.match(
-      /<h2[^>]*>[\s\S]*?(?:frequently asked questions|faq)[\s\S]*?<\/h2>([\s\S]*?)(?=<h2[^>]*>|$)/i,
+      /<h2[^>]*>[\s\S]*?(?:frequently asked questions|common questions|faq)[\s\S]*?<\/h2>([\s\S]*?)(?=<h2[^>]*>|$)/i,
     );
     if (faqSectionMatch) {
       const faqBody = faqSectionMatch[1];
-      const qRegex = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+
+      // Pattern 1: <h3> or <h4> question followed by one or more <p>
+      const headingQRegex = /<h[34][^>]*>([\s\S]*?)<\/h[34]>\s*((?:<p[^>]*>[\s\S]*?<\/p>\s*)+)/gi;
       let m: RegExpExecArray | null;
-      while ((m = qRegex.exec(faqBody)) !== null) {
-        const question = m[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-        const answer = m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      while ((m = headingQRegex.exec(faqBody)) !== null) {
+        const question = stripTags(m[1]);
+        const answer = stripTags(m[2]);
         if (question && answer) {
           faqs.push({ question, answer });
+        }
+      }
+
+      // Pattern 2: <details><summary>Question</summary>Answer</details>
+      if (faqs.length === 0) {
+        const detailsRegex = /<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
+        while ((m = detailsRegex.exec(faqBody)) !== null) {
+          const question = stripTags(m[1]);
+          const answer = stripTags(m[2]);
+          if (question && answer) {
+            faqs.push({ question, answer });
+          }
+        }
+      }
+
+      // Pattern 3: <p><strong>Question?</strong></p><p>Answer</p>
+      if (faqs.length === 0) {
+        const strongQRegex = /<p[^>]*>\s*<(?:strong|b)[^>]*>([\s\S]*?)<\/(?:strong|b)>\s*<\/p>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+        while ((m = strongQRegex.exec(faqBody)) !== null) {
+          const question = stripTags(m[1]);
+          const answer = stripTags(m[2]);
+          if (question && answer) {
+            faqs.push({ question, answer });
+          }
         }
       }
     }
@@ -676,27 +703,27 @@ export default function BlogPostContent({
 
                 {/* Citations / Sources */}
                 {post.sources && post.sources.length > 0 && (
-                  <div className="mt-12 sm:mt-20 pt-8 sm:pt-16 border-t border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center gap-3 sm:gap-4 mb-5 sm:mb-10 text-slate-900 dark:text-white">
-                      <div className="bg-emerald-50 dark:bg-emerald-950/60 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-inner border border-emerald-100 dark:border-emerald-800/60">
-                        <Microscope className="w-5 h-5 sm:w-8 sm:h-8 text-emerald-600 dark:text-emerald-400" />
+                  <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center gap-2.5 mb-4 text-slate-900 dark:text-white">
+                      <div className="bg-emerald-50 dark:bg-emerald-950/60 p-2 rounded-lg border border-emerald-100 dark:border-emerald-800/60">
+                        <Microscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       </div>
                       <div>
-                        <h3 className="text-lg sm:text-3xl font-black m-0 tracking-tight">
-                          Evidence Based
-                        </h3>
-                        <p className="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-0.5 sm:mt-1">
+                        <h3 className="text-base sm:text-lg font-bold m-0 tracking-tight leading-none">
                           Scientific References
+                        </h3>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider mt-1">
+                          Evidence Based · {post.sources.length} {post.sources.length === 1 ? "Source" : "Sources"}
                         </p>
                       </div>
                     </div>
-                    <div className="grid gap-3 sm:gap-5">
+                    <div className="grid gap-2">
                       {post.sources.map((source: Source, index: number) => (
                         <div
                           key={index}
-                          className="flex gap-2.5 sm:gap-5 p-3.5 sm:p-6 rounded-xl sm:rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 hover:border-emerald-500/50 hover:bg-white dark:hover:bg-slate-900 hover:shadow-lg transition-all duration-300 group/source"
+                          className="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-500/40 hover:bg-white dark:hover:bg-slate-900 transition-all duration-200 group/source"
                         >
-                          <span className="text-emerald-600 dark:text-emerald-400 font-mono text-sm sm:text-lg font-black mt-0.5 shrink-0 w-6 sm:w-8">
+                          <span className="text-emerald-700 dark:text-emerald-400 font-mono text-[11px] font-bold mt-0.5 shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800/50">
                             {String(index + 1).padStart(2, "0")}
                           </span>
                           <div className="flex-1 min-w-0">
@@ -704,13 +731,13 @@ export default function BlogPostContent({
                               href={source.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-slate-900 dark:text-slate-100 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold flex items-center gap-1.5 sm:gap-2 transition-colors text-xs sm:text-base md:text-lg leading-snug"
+                              className="text-slate-900 dark:text-slate-100 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors text-xs sm:text-sm leading-snug"
                             >
                               <span className="break-words">{source.title}</span>
-                              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-60 group-hover/source:opacity-100 transition-opacity" />
+                              <ExternalLink className="w-3 h-3 shrink-0 opacity-50 group-hover/source:opacity-100 transition-opacity" />
                             </a>
                             {source.description && (
-                              <p className="text-xs sm:text-sm md:text-base text-slate-600 dark:text-slate-400 mt-1 sm:mt-2 leading-relaxed break-words">
+                              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed break-words">
                                 {source.description}
                               </p>
                             )}
