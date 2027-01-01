@@ -144,12 +144,10 @@
   --background-end-rgb: 255, 255, 255;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
+.dark {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 0, 0, 0;
+  --background-end-rgb: 0, 0, 0;
 }
 
 @layer base {
@@ -1297,14 +1295,12 @@ article .faq-item:hover {
   );
 }
 
-@media (prefers-color-scheme: dark) {
-  article .faq-item:hover {
-    background: linear-gradient(
-      135deg,
-      rgba(16, 185, 129, 0.2),
-      rgba(6, 182, 212, 0.2)
-    );
-  }
+.dark article .faq-item:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.2),
+    rgba(6, 182, 212, 0.2)
+  );
 }
 
 article .faq-question {

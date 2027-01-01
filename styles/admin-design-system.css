@@ -76,10 +76,15 @@ body.sd-admin-active [role="listbox"] {
 }
 
 .dark .sd-admin-root,
+.sd-admin-root[data-adm-theme="dark"],
 .dark body.sd-admin-active [data-radix-popper-content-wrapper],
 .dark body.sd-admin-active [role="dialog"],
 .dark body.sd-admin-active [role="alertdialog"],
-.dark body.sd-admin-active [role="listbox"] {
+.dark body.sd-admin-active [role="listbox"],
+body.sd-admin-active[data-adm-theme="dark"] [data-radix-popper-content-wrapper],
+body.sd-admin-active[data-adm-theme="dark"] [role="dialog"],
+body.sd-admin-active[data-adm-theme="dark"] [role="alertdialog"],
+body.sd-admin-active[data-adm-theme="dark"] [role="listbox"] {
   --adm-canvas: #0D1412;
   --adm-surface: #141E1B;
   --adm-subtle: #1D2B26;

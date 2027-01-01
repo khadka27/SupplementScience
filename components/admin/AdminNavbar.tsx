@@ -41,12 +41,8 @@ export function AdminNavbar({
 }: AdminNavbarProps) {
   const pathname = usePathname() || "/admin";
   const { data: session } = useSession();
-  const { resolvedDark, patchPreferences } = useAdminPreferences();
+  const { resolvedDark, toggleTheme } = useAdminPreferences();
   const trail = getTopBarTrail(pathname);
-
-  const toggleTheme = () => {
-    patchPreferences({ theme: resolvedDark ? "light" : "dark" });
-  };
 
   return (
     <header
@@ -196,7 +192,8 @@ export function AdminNavbar({
           aria-label={
             resolvedDark ? "Switch to light mode" : "Switch to dark mode"
           }
-          title={resolvedDark ? "Light mode" : "Dark mode"}
+          aria-pressed={resolvedDark}
+          title={resolvedDark ? "Switch to light mode" : "Switch to dark mode"}
         >
           {resolvedDark ? (
             <Sun className="h-4 w-4" aria-hidden="true" />

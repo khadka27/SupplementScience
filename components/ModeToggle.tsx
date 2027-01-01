@@ -13,17 +13,38 @@ export function ModeToggle() {
     setMounted(true);
   }, []);
 
+  const isDark = mounted && resolvedTheme === "dark";
+
+  const handleToggle = () => {
+    setTheme(isDark ? "light" : "dark");
+  };
+
   return (
     <Button
+      type="button"
       variant="ghost"
       size="icon"
-      className="rounded-full w-9 h-9 transition-all duration-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      title={mounted && resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      aria-label="Toggle theme"
+      className="relative inline-flex items-center justify-center rounded-full w-10 h-10 transition-colors duration-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 cursor-pointer"
+      onClick={handleToggle}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-pressed={mounted ? isDark : undefined}
     >
-      <Sun className="h-[1.15rem] w-[1.15rem] rotate-0 scale-100 transition-all duration-300 dark:-rotate-90 dark:scale-0 text-amber-500" />
-      <Moon className="absolute h-[1.15rem] w-[1.15rem] rotate-90 scale-0 transition-all duration-300 dark:rotate-0 dark:scale-100 text-emerald-400" />
+      {mounted ? (
+        isDark ? (
+          <Sun
+            className="h-[1.15rem] w-[1.15rem] text-amber-400"
+            aria-hidden="true"
+          />
+        ) : (
+          <Moon
+            className="h-[1.15rem] w-[1.15rem] text-slate-700"
+            aria-hidden="true"
+          />
+        )
+      ) : (
+        <Moon className="h-[1.15rem] w-[1.15rem] opacity-0" aria-hidden="true" />
+      )}
       <span className="sr-only">Toggle theme</span>
     </Button>
   );
