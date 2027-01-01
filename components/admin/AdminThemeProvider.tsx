@@ -6,18 +6,16 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useSession } from "next-auth/react";
-import { useTheme } from "next-themes";
+import { cn } from "@/lib/utils";
 import {
   type AdminPreferences,
   type ModuleTablePreference,
   DEFAULT_ADMIN_PREFERENCES,
   WORKSPACE_POLICY,
   computeAdminCssVariables,
-  getAdminPrefsStorageKey,
   loadStoredAdminPreferences,
   resolveAdminPreferences,
   sanitizeAdminPreferences,
@@ -46,17 +44,20 @@ interface AdminThemeContextValue {
 
 const AdminThemeContext = createContext<AdminThemeContextValue | null>(null);
 
+/**
+ * Scoped admin theme & preference provider.
+ * Deliberately NEVER mutates next-themes (localStorage.theme / <html class="dark">)
+ * so public website theme toggles and open public tabs are 100% isolated from admin
+ * preferences and can never snap back across tabs.
+ */
 export function AdminThemeProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const { data: session, status } = useSession();
-  const { theme: nextTheme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const hasExplicitAdminThemeRef = useRef(false);
-  const themeBeforePreviewRef = useRef<string | null>(null);
+  const [systemDark, setSystemDark] = useState(false);
 
   const userScopeId = useMemo(() => {
     const user = session?.user as
@@ -82,30 +83,21 @@ export function AdminThemeProvider({
     } catch {
       setStorageAvailable(false);
     }
+
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    setSystemDark(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Load account-scoped preferences once session settles (never clobbering public theme if none stored)
+  // Load account-scoped admin preferences whenever the signed-in user settles
   useEffect(() => {
     if (!mounted || status === "loading") return;
-    let hasStored = false;
-    try {
-      hasStored = Boolean(
-        window.localStorage.getItem(getAdminPrefsStorageKey(userScopeId)),
-      );
-    } catch {
-      hasStored = false;
-    }
-
     const loaded = loadStoredAdminPreferences(userScopeId);
-    hasExplicitAdminThemeRef.current = hasStored;
     setSavedPreferences(loaded);
     setPreviewPreferencesState(null);
-    setPrefsLoaded(true);
-
-    if (hasStored) {
-      setTheme(loaded.theme);
-    }
-  }, [mounted, status, userScopeId, setTheme]);
+  }, [mounted, status, userScopeId]);
 
   const preferences = useMemo(
     () =>
@@ -117,44 +109,20 @@ export function AdminThemeProvider({
     [savedPreferences, previewPreferences],
   );
 
-  // Only push theme changes to next-themes when previewing or after an explicit admin preference is active
-  useEffect(() => {
-    if (!mounted || !prefsLoaded) return;
-    if (!previewPreferences && !hasExplicitAdminThemeRef.current) return;
-    if (preferences.theme === "light" && nextTheme !== "light") {
-      setTheme("light");
-    } else if (preferences.theme === "dark" && nextTheme !== "dark") {
-      setTheme("dark");
-    } else if (preferences.theme === "system" && nextTheme !== "system") {
-      setTheme("system");
-    }
-  }, [
-    mounted,
-    prefsLoaded,
-    previewPreferences,
-    preferences.theme,
-    nextTheme,
-    setTheme,
-  ]);
-
   const resolvedDark = useMemo(() => {
     if (!mounted) return false;
-    if (previewPreferences?.theme === "dark") return true;
-    if (previewPreferences?.theme === "light") return false;
-    if (hasExplicitAdminThemeRef.current) {
-      if (preferences.theme === "dark") return true;
-      if (preferences.theme === "light") return false;
-    }
-    return resolvedTheme === "dark";
-  }, [mounted, previewPreferences, preferences.theme, resolvedTheme]);
+    if (preferences.theme === "dark") return true;
+    if (preferences.theme === "light") return false;
+    return systemDark;
+  }, [mounted, preferences.theme, systemDark]);
 
   const cssVars = useMemo(
     () => computeAdminCssVariables(preferences, resolvedDark),
     [preferences, resolvedDark],
   );
 
-  // Mirror admin custom properties onto document.body so Radix portals inherit exact tokens,
-  // and clean them up completely on unmount so public routes remain untouched.
+  // Mirror admin custom properties onto document.body so Radix portals inherit exact
+  // scoped admin tokens, and clean them up completely on unmount.
   useEffect(() => {
     if (typeof document === "undefined") return;
     const body = document.body;
@@ -182,22 +150,16 @@ export function AdminThemeProvider({
   const savePreferences = useCallback(
     (next: AdminPreferences) => {
       const safe = resolveAdminPreferences(next, null, WORKSPACE_POLICY);
-      hasExplicitAdminThemeRef.current = true;
       setSavedPreferences(safe);
       setPreviewPreferencesState(null);
-      setTheme(safe.theme);
       return saveStoredAdminPreferences(safe, userScopeId);
     },
-    [userScopeId, setTheme],
+    [userScopeId],
   );
 
   const patchPreferences = useCallback(
     (partial: Partial<AdminPreferences>) => {
       let ok = false;
-      if (partial.theme) {
-        hasExplicitAdminThemeRef.current = true;
-        setTheme(partial.theme);
-      }
       setSavedPreferences((prev) => {
         const merged = sanitizeAdminPreferences({ ...prev, ...partial });
         const safe = resolveAdminPreferences(merged, null, WORKSPACE_POLICY);
@@ -209,27 +171,7 @@ export function AdminThemeProvider({
       );
       return ok;
     },
-    [userScopeId, setTheme],
-  );
-
-  const setPreviewPreferences = useCallback(
-    (draft: Partial<AdminPreferences> | null) => {
-      if (draft?.theme) {
-        if (themeBeforePreviewRef.current === null) {
-          themeBeforePreviewRef.current = nextTheme || "system";
-        }
-        setTheme(draft.theme);
-      } else if (draft === null) {
-        if (hasExplicitAdminThemeRef.current) {
-          setTheme(savedPreferences.theme);
-        } else if (themeBeforePreviewRef.current !== null) {
-          setTheme(themeBeforePreviewRef.current);
-        }
-        themeBeforePreviewRef.current = null;
-      }
-      setPreviewPreferencesState(draft);
-    },
-    [nextTheme, savedPreferences.theme, setTheme],
+    [userScopeId],
   );
 
   const resetPreferences = useCallback(
@@ -311,7 +253,7 @@ export function AdminThemeProvider({
       lockedKeys: WORKSPACE_POLICY.lockedKeys,
       savePreferences,
       patchPreferences,
-      setPreviewPreferences,
+      setPreviewPreferences: setPreviewPreferencesState,
       resetPreferences,
       updateModuleTablePref,
       toggleSidebarCollapsed,
@@ -326,7 +268,6 @@ export function AdminThemeProvider({
       userScopeId,
       savePreferences,
       patchPreferences,
-      setPreviewPreferences,
       resetPreferences,
       updateModuleTablePref,
       toggleSidebarCollapsed,
@@ -337,7 +278,7 @@ export function AdminThemeProvider({
   return (
     <AdminThemeContext.Provider value={value}>
       <div
-        className="sd-admin-root min-h-screen w-full"
+        className={cn("sd-admin-root min-h-screen w-full", resolvedDark && "dark")}
         style={cssVars as React.CSSProperties}
         data-adm-theme={resolvedDark ? "dark" : "light"}
         data-adm-density={preferences.density}

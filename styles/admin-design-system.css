@@ -5,10 +5,24 @@
    ========================================================================== */
 
 .sd-admin-root,
-body.sd-admin-active [data-radix-popper-content-wrapper],
-body.sd-admin-active [role="dialog"],
-body.sd-admin-active [role="alertdialog"],
-body.sd-admin-active [role="listbox"] {
+.sd-admin-root[data-adm-theme="light"],
+body.sd-admin-active[data-adm-theme="light"] [data-radix-popper-content-wrapper],
+body.sd-admin-active[data-adm-theme="light"] [role="dialog"],
+body.sd-admin-active[data-adm-theme="light"] [role="alertdialog"],
+body.sd-admin-active[data-adm-theme="light"] [role="listbox"] {
+  --background: 150 14% 97%;
+  --foreground: 159 30% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 159 30% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 159 30% 11%;
+  --muted: 144 19% 95%;
+  --muted-foreground: 153 10% 35%;
+  --accent: 147 22% 93%;
+  --accent-foreground: 159 30% 11%;
+  --border: 140 16% 89%;
+  --input: 144 16% 80%;
+
   --adm-canvas: #F5F7F6;
   --adm-surface: #FFFFFF;
   --adm-subtle: #EFF4F1;
@@ -75,16 +89,24 @@ body.sd-admin-active [role="listbox"] {
   --adm-t-drawer: 210ms;
 }
 
-.dark .sd-admin-root,
 .sd-admin-root[data-adm-theme="dark"],
-.dark body.sd-admin-active [data-radix-popper-content-wrapper],
-.dark body.sd-admin-active [role="dialog"],
-.dark body.sd-admin-active [role="alertdialog"],
-.dark body.sd-admin-active [role="listbox"],
 body.sd-admin-active[data-adm-theme="dark"] [data-radix-popper-content-wrapper],
 body.sd-admin-active[data-adm-theme="dark"] [role="dialog"],
 body.sd-admin-active[data-adm-theme="dark"] [role="alertdialog"],
 body.sd-admin-active[data-adm-theme="dark"] [role="listbox"] {
+  --background: 163 21% 6%;
+  --foreground: 150 27% 96%;
+  --card: 162 20% 10%;
+  --card-foreground: 150 27% 96%;
+  --popover: 162 20% 10%;
+  --popover-foreground: 150 27% 96%;
+  --muted: 159 19% 14%;
+  --muted-foreground: 152 13% 73%;
+  --accent: 158 23% 15%;
+  --accent-foreground: 150 27% 96%;
+  --border: 155 17% 23%;
+  --input: 154 16% 29%;
+
   --adm-canvas: #0D1412;
   --adm-surface: #141E1B;
   --adm-subtle: #1D2B26;
