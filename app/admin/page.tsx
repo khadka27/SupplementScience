@@ -117,6 +117,9 @@ function formatComparison(
     if (current === 0) return { label: "0 in period", variant: "neutral" };
     return { label: `+${current} new (0 prior)`, variant: "success" };
   }
+  if (current === 0) {
+    return { label: `0 new (${previous} prior)`, variant: "neutral" };
+  }
   const pct = Math.round(((current - previous) / previous) * 100);
   if (pct > 0) return { label: `+${pct}% vs prior`, variant: "success" };
   if (pct < 0) return { label: `${pct}% vs prior`, variant: "warning" };
@@ -780,15 +783,9 @@ export default function AdminDashboardPage() {
         description="Monitor live publications, drafts needing review, and topic coverage."
         secondaryActions={
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex items-center gap-1.5 rounded-[var(--adm-radius-ctrl)] border px-2.5 h-10"
-              style={{
-                backgroundColor: "var(--adm-surface)",
-                borderColor: "var(--adm-input-border)",
-              }}
-            >
+            <div className="relative inline-flex items-center">
               <Calendar
-                className="h-3.5 w-3.5 shrink-0"
+                className="h-3.5 w-3.5 shrink-0 pointer-events-none absolute left-3"
                 style={{ color: "var(--adm-text-secondary)" }}
                 aria-hidden="true"
               />
@@ -799,8 +796,7 @@ export default function AdminDashboardPage() {
                 id="dashboard-range"
                 value={range}
                 onChange={(e) => setRange(e.target.value as RangeOption)}
-                className="bg-transparent text-[13px] font-medium focus:outline-none cursor-pointer"
-                style={{ color: "var(--adm-text)" }}
+                className="adm-select pl-8 pr-7 h-10 text-[13px] font-medium w-auto"
               >
                 <option value="7d">Last 7 days</option>
                 <option value="30d">Last 30 days</option>

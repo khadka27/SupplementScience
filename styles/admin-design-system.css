@@ -14,6 +14,7 @@ body.sd-admin-active [role="alertdialog"] {
   --adm-text: #14251F;
   --adm-text-secondary: #51635B;
   --adm-border: #DDE6E0;
+  --adm-border-strong: #C5D4CB;
   --adm-input-border: #C5D4CB;
   --adm-hover: #EAF1ED;
   --adm-pressed: #DFEAE4;
@@ -83,6 +84,7 @@ body.sd-admin-active [role="alertdialog"] {
   --adm-text: #F1F7F4;
   --adm-text-secondary: #B3C4BC;
   --adm-border: #30433B;
+  --adm-border-strong: #3E554B;
   --adm-input-border: #3E554B;
   --adm-hover: #1D2E28;
   --adm-pressed: #243831;
@@ -134,7 +136,6 @@ body.sd-admin-active [role="alertdialog"] {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Override root 18px global font sizing cleanly inside admin without touching public site */
 .sd-admin-root h1,
 .sd-admin-root h2,
 .sd-admin-root h3,
@@ -154,221 +155,289 @@ body.sd-admin-active [role="alertdialog"] {
   outline-offset: 2px;
 }
 
-/* Neutralize global public 44px label rule inside compact admin forms while preserving touch target height on controls */
-.sd-admin-root label[for] {
-  min-height: 0;
-  min-width: 0;
-}
+/* Neutralize public-site global element overrides (44px min-height & 48px form chrome)
+   strictly inside .sd-admin-root so admin primitives control exact geometry cleanly. */
+@layer base {
+  .sd-admin-root button,
+  .sd-admin-root [role="button"],
+  .sd-admin-root input[type="submit"],
+  .sd-admin-root input[type="button"],
+  .sd-admin-root label[for],
+  .sd-admin-root a {
+    min-height: 0;
+    min-width: 0;
+  }
 
-.sd-admin-root .adm-panel {
-  background-color: var(--adm-surface);
-  border: 1px solid var(--adm-border);
-  border-radius: var(--adm-radius-panel);
-  box-shadow: var(--adm-card-shadow);
-}
-
-.sd-admin-root .adm-subtle-panel {
-  background-color: var(--adm-subtle);
-  border: 1px solid var(--adm-border);
-  border-radius: var(--adm-radius-panel);
-}
-
-.sd-admin-root .adm-input {
-  min-height: 40px;
-  border-radius: var(--adm-radius-ctrl);
-  border: 1px solid var(--adm-input-border);
-  background-color: var(--adm-surface);
-  color: var(--adm-text);
-  font-size: calc(14px * var(--adm-scale));
-  transition: border-color var(--adm-t-fast) ease, background-color var(--adm-t-fast) ease;
-}
-
-.sd-admin-root .adm-input::placeholder {
-  color: var(--adm-text-secondary);
-  opacity: 0.78;
-}
-
-.sd-admin-root .adm-input:hover:not(:disabled) {
-  border-color: var(--adm-accent);
-}
-
-.sd-admin-root .adm-input[aria-invalid="true"] {
-  border-color: var(--adm-danger-text);
-}
-
-@media (pointer: coarse) {
-  .sd-admin-root .adm-input,
-  .sd-admin-root .adm-btn {
-    min-height: 44px;
+  .sd-admin-root input[type="text"],
+  .sd-admin-root input[type="email"],
+  .sd-admin-root input[type="search"],
+  .sd-admin-root input[type="password"],
+  .sd-admin-root input[type="url"],
+  .sd-admin-root input[type="number"],
+  .sd-admin-root textarea,
+  .sd-admin-root select {
+    min-height: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+    font-size: inherit;
   }
 }
 
-/* Button variants mapped to preferences (solid vs soft treatment) */
-.sd-admin-root .adm-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--adm-radius-ctrl);
-  font-size: calc(14px * var(--adm-scale));
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition-property: background-color, border-color, color, opacity;
-  transition-duration: var(--adm-t-fast);
-  transition-timing-function: ease;
-}
-
-.sd-admin-root .adm-btn-sm {
-  min-height: 36px;
-  padding: 0 11px;
-  font-size: calc(13px * var(--adm-scale));
-}
-
-.sd-admin-root .adm-btn-icon {
-  min-height: 36px;
-  min-width: 36px;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-}
-
-@media (pointer: coarse) {
-  .sd-admin-root .adm-btn-sm,
-  .sd-admin-root .adm-btn-icon {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
-
-.sd-admin-root .adm-btn:disabled {
-  background-color: var(--adm-disabled-bg);
-  color: var(--adm-disabled-text);
-  border-color: var(--adm-border);
-  cursor: not-allowed;
-  opacity: 0.75;
-}
-
-.sd-admin-root .adm-btn-primary {
-  background-color: var(--adm-accent);
-  color: var(--adm-on-accent);
-  border-color: var(--adm-accent);
-}
-
-.sd-admin-root .adm-btn-primary:hover:not(:disabled) {
-  background-color: var(--adm-accent-hover);
-  border-color: var(--adm-accent-hover);
-}
-
-.sd-admin-root[data-adm-buttons="soft"] .adm-btn-primary {
-  background-color: var(--adm-accent-soft);
-  color: var(--adm-accent-soft-text);
-  border-color: color-mix(in srgb, var(--adm-accent) 32%, transparent);
-}
-
-.sd-admin-root[data-adm-buttons="soft"] .adm-btn-primary:hover:not(:disabled) {
-  background-color: var(--adm-selected);
-  border-color: var(--adm-accent);
-}
-
-.sd-admin-root .adm-btn-secondary {
-  background-color: var(--adm-subtle);
-  color: var(--adm-text);
-  border-color: var(--adm-border);
-}
-
-.sd-admin-root .adm-btn-secondary:hover:not(:disabled) {
-  background-color: var(--adm-hover);
-}
-
-.sd-admin-root .adm-btn-outline {
-  background-color: var(--adm-surface);
-  color: var(--adm-text);
+/* Keep Radix & native checkboxes compact and crisp inside admin */
+.sd-admin-root [role="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  border-radius: 4px;
   border-color: var(--adm-input-border);
+  flex-shrink: 0;
 }
 
-.sd-admin-root .adm-btn-outline:hover:not(:disabled) {
-  background-color: var(--adm-hover);
-  border-color: var(--adm-border);
+.sd-admin-root [role="checkbox"][data-state="checked"] {
+  background-color: var(--adm-accent);
+  border-color: var(--adm-accent);
+  color: var(--adm-on-accent);
 }
 
-.sd-admin-root .adm-btn-ghost {
-  background-color: transparent;
-  color: var(--adm-text-secondary);
-  border-color: transparent;
-}
+/* Admin Component Primitives placed in @layer components so Tailwind utilities
+   (hidden, md:hidden, sm:inline-flex, px-*, etc.) always override cleanly. */
+@layer components {
+  .sd-admin-root .adm-panel {
+    background-color: var(--adm-surface);
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius-panel);
+    box-shadow: var(--adm-card-shadow);
+  }
 
-.sd-admin-root .adm-btn-ghost:hover:not(:disabled) {
-  background-color: var(--adm-hover);
-  color: var(--adm-text);
-}
+  .sd-admin-root .adm-subtle-panel {
+    background-color: var(--adm-subtle);
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius-panel);
+  }
 
-.sd-admin-root .adm-btn-danger {
-  background-color: var(--adm-danger-solid);
-  color: #FFFFFF;
-  border-color: var(--adm-danger-solid);
-}
+  .sd-admin-root .adm-input,
+  .sd-admin-root .adm-select {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: var(--adm-radius-ctrl);
+    border: 1px solid var(--adm-input-border);
+    background-color: var(--adm-surface);
+    color: var(--adm-text);
+    font-size: calc(14px * var(--adm-scale));
+    line-height: 1.4;
+    transition: border-color var(--adm-t-fast) ease, background-color var(--adm-t-fast) ease;
+  }
 
-.sd-admin-root .adm-btn-danger:hover:not(:disabled) {
-  background-color: var(--adm-danger-solid-hover);
-}
+  .sd-admin-root textarea.adm-input {
+    min-height: 92px;
+    padding: 10px 12px;
+    line-height: 1.5;
+  }
 
-.sd-admin-root .adm-btn-danger-outline {
-  background-color: var(--adm-danger-bg);
-  color: var(--adm-danger-text);
-  border-color: var(--adm-danger-border);
-}
+  .sd-admin-root .adm-select {
+    cursor: pointer;
+    padding-right: 32px;
+  }
 
-.sd-admin-root .adm-btn-danger-outline:hover:not(:disabled) {
-  filter: brightness(0.96);
-}
+  .sd-admin-root .adm-input::placeholder {
+    color: var(--adm-text-secondary);
+    opacity: 0.78;
+  }
 
-/* Status badges — always paired with icon/dot + clear text */
-.sd-admin-root .adm-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: calc(12px * var(--adm-scale));
-  font-weight: 600;
-  line-height: 1.3;
-  border: 1px solid transparent;
-  white-space: nowrap;
-}
+  .sd-admin-root .adm-input:hover:not(:disabled),
+  .sd-admin-root .adm-select:hover:not(:disabled) {
+    border-color: var(--adm-accent);
+  }
 
-.sd-admin-root .adm-badge-success {
-  background-color: var(--adm-success-bg);
-  color: var(--adm-success-text);
-  border-color: var(--adm-success-border);
-}
+  .sd-admin-root .adm-input[aria-invalid="true"],
+  .sd-admin-root .adm-select[aria-invalid="true"] {
+    border-color: var(--adm-danger-text);
+  }
 
-.sd-admin-root .adm-badge-warning {
-  background-color: var(--adm-warning-bg);
-  color: var(--adm-warning-text);
-  border-color: var(--adm-warning-border);
-}
+  @media (pointer: coarse) {
+    .sd-admin-root .adm-input,
+    .sd-admin-root .adm-select,
+    .sd-admin-root .adm-btn {
+      min-height: 44px;
+    }
+  }
 
-.sd-admin-root .adm-badge-info {
-  background-color: var(--adm-info-bg);
-  color: var(--adm-info-text);
-  border-color: var(--adm-info-border);
-}
+  /* Button variants mapped to preferences (solid vs soft treatment) */
+  .sd-admin-root .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--adm-radius-ctrl);
+    font-size: calc(14px * var(--adm-scale));
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition-property: background-color, border-color, color, opacity;
+    transition-duration: var(--adm-t-fast);
+    transition-timing-function: ease;
+  }
 
-.sd-admin-root .adm-badge-danger {
-  background-color: var(--adm-danger-bg);
-  color: var(--adm-danger-text);
-  border-color: var(--adm-danger-border);
-}
+  .sd-admin-root .adm-btn-sm {
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: calc(13px * var(--adm-scale));
+  }
 
-.sd-admin-root .adm-badge-neutral {
-  background-color: var(--adm-subtle);
-  color: var(--adm-text-secondary);
-  border-color: var(--adm-border);
+  .sd-admin-root .adm-btn-icon {
+    min-height: 36px;
+    min-width: 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  @media (pointer: coarse) {
+    .sd-admin-root .adm-btn-sm,
+    .sd-admin-root .adm-btn-icon {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  .sd-admin-root .adm-btn:disabled {
+    background-color: var(--adm-disabled-bg);
+    color: var(--adm-disabled-text);
+    border-color: var(--adm-border);
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
+
+  .sd-admin-root .adm-btn-primary {
+    background-color: var(--adm-accent);
+    color: var(--adm-on-accent);
+    border-color: var(--adm-accent);
+  }
+
+  .sd-admin-root .adm-btn-primary:hover:not(:disabled) {
+    background-color: var(--adm-accent-hover);
+    border-color: var(--adm-accent-hover);
+  }
+
+  .sd-admin-root[data-adm-buttons="soft"] .adm-btn-primary,
+  [data-adm-buttons="soft"] .adm-btn-primary {
+    background-color: var(--adm-accent-soft);
+    color: var(--adm-accent-soft-text);
+    border-color: color-mix(in srgb, var(--adm-accent) 32%, transparent);
+  }
+
+  .sd-admin-root[data-adm-buttons="soft"] .adm-btn-primary:hover:not(:disabled),
+  [data-adm-buttons="soft"] .adm-btn-primary:hover:not(:disabled) {
+    background-color: var(--adm-selected);
+    border-color: var(--adm-accent);
+  }
+
+  .sd-admin-root .adm-btn-secondary {
+    background-color: var(--adm-subtle);
+    color: var(--adm-text);
+    border-color: var(--adm-border);
+  }
+
+  .sd-admin-root .adm-btn-secondary:hover:not(:disabled) {
+    background-color: var(--adm-hover);
+  }
+
+  .sd-admin-root .adm-btn-outline {
+    background-color: var(--adm-surface);
+    color: var(--adm-text);
+    border-color: var(--adm-input-border);
+  }
+
+  .sd-admin-root .adm-btn-outline:hover:not(:disabled) {
+    background-color: var(--adm-hover);
+    border-color: var(--adm-border);
+  }
+
+  .sd-admin-root .adm-btn-ghost {
+    background-color: transparent;
+    color: var(--adm-text-secondary);
+    border-color: transparent;
+  }
+
+  .sd-admin-root .adm-btn-ghost:hover:not(:disabled) {
+    background-color: var(--adm-hover);
+    color: var(--adm-text);
+  }
+
+  .sd-admin-root .adm-btn-danger {
+    background-color: var(--adm-danger-solid);
+    color: #FFFFFF;
+    border-color: var(--adm-danger-solid);
+  }
+
+  .sd-admin-root .adm-btn-danger:hover:not(:disabled) {
+    background-color: var(--adm-danger-solid-hover);
+  }
+
+  .sd-admin-root .adm-btn-danger-outline {
+    background-color: var(--adm-danger-bg);
+    color: var(--adm-danger-text);
+    border-color: var(--adm-danger-border);
+  }
+
+  .sd-admin-root .adm-btn-danger-outline:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  /* Status badges — always paired with icon/dot + clear text */
+  .sd-admin-root .adm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: calc(12px * var(--adm-scale));
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .sd-admin-root .adm-badge-success {
+    background-color: var(--adm-success-bg);
+    color: var(--adm-success-text);
+    border-color: var(--adm-success-border);
+  }
+
+  .sd-admin-root .adm-badge-warning {
+    background-color: var(--adm-warning-bg);
+    color: var(--adm-warning-text);
+    border-color: var(--adm-warning-border);
+  }
+
+  .sd-admin-root .adm-badge-info {
+    background-color: var(--adm-info-bg);
+    color: var(--adm-info-text);
+    border-color: var(--adm-info-border);
+  }
+
+  .sd-admin-root .adm-badge-danger {
+    background-color: var(--adm-danger-bg);
+    color: var(--adm-danger-text);
+    border-color: var(--adm-danger-border);
+  }
+
+  .sd-admin-root .adm-badge-neutral {
+    background-color: var(--adm-subtle);
+    color: var(--adm-text-secondary);
+    border-color: var(--adm-border);
+  }
 }
 
 /* Admin DataTable — overrides legacy public table !important styles cleanly */

@@ -134,15 +134,15 @@ export function AdminSidebar({
         {/* Top Brand Row */}
         <div
           className={cn(
-            "flex h-[60px] shrink-0 items-center border-b px-3",
-            collapsed ? "justify-center" : "justify-between gap-2",
+            "flex h-[60px] shrink-0 items-center border-b px-2.5",
+            collapsed ? "justify-center" : "justify-between gap-1.5",
           )}
           style={{ borderColor: "var(--adm-border)" }}
         >
           <Link
             href="/admin"
             onClick={onItemClick}
-            className="flex items-center gap-2.5 min-w-0 no-underline rounded-lg"
+            className="flex items-center gap-2 min-w-0 no-underline rounded-lg"
             aria-label="SupplementDecoded Editorial Workspace"
           >
             <span
@@ -158,7 +158,7 @@ export function AdminSidebar({
             {!collapsed && (
               <div className="min-w-0">
                 <p
-                  className="text-[13.5px] font-bold leading-tight truncate m-0"
+                  className="text-[13px] font-bold leading-tight m-0 whitespace-nowrap"
                   style={{ color: "var(--adm-text)" }}
                 >
                   SupplementDecoded

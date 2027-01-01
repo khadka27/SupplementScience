@@ -947,7 +947,7 @@ export function AdminDataList<T>({
 
       {/* Contextual Bulk Action Bar */}
       {enableSelection && (
-        <BulkActionBar
+        <BulkActionBar<T>
           selectedRows={selectedRows}
           pageCount={pageRows.length}
           totalMatchingCount={sortedRows.length}
@@ -956,7 +956,7 @@ export function AdminDataList<T>({
           onClearSelection={clearSelection}
           actions={bulkActions.map((a) => ({
             ...a,
-            onAction: async (items) => {
+            onAction: async (items: T[]) => {
               await a.onAction(items);
               clearSelection();
             },

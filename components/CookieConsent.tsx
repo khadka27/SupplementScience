@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const CONSENT_KEY = "sd_cookie_consent_v1";
 
 export function CookieConsent() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    if (pathname?.startsWith("/admin")) {
+      setVisible(false);
+      return;
+    }
     try {
       const saved = localStorage.getItem(CONSENT_KEY);
       if (!saved) {
@@ -17,7 +23,7 @@ export function CookieConsent() {
     } catch {
       setVisible(true);
     }
-  }, []);
+  }, [pathname]);
 
   const handleChoice = (choice: "accepted" | "essential") => {
     try {
@@ -29,7 +35,7 @@ export function CookieConsent() {
     setVisible(false);
   };
 
-  if (!visible) return null;
+  if (!visible || pathname?.startsWith("/admin")) return null;
 
   return (
     <div

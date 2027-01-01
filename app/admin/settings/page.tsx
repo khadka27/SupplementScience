@@ -1,40 +1,100 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { AdminLayout } from "@/components/admin/AdminLayout";
+import React, { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import {
-  Loader2,
-  Save,
   Key,
-  User,
+  Palette,
+  Save,
   Shield,
-  Mail,
-  AlertCircle,
-  CheckCircle2,
+  User,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminShell } from "@/components/admin/AdminLayout";
+import { AppearanceCustomizer } from "@/components/admin/settings/AppearanceCustomizer";
 import { ServiceTokenManager } from "@/components/admin/ServiceTokenManager";
+import {
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminField,
+  AdminPageHeader,
+  AdminPanel,
+  AdminSkeletonRows,
+} from "@/components/admin/ui/AdminPrimitives";
 
-export default function AdminSettingsPage() {
+type SettingsSection = "appearance" | "profile" | "security" | "tokens";
+
+const NAV_GROUPS: Array<{
+  heading: string;
+  items: Array<{
+    id: SettingsSection;
+    label: string;
+    scope: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }>;
+}> = [
+  {
+    heading: "Personal Preferences",
+    items: [
+      {
+        id: "appearance",
+        label: "Appearance & Layout",
+        scope: "This device",
+        icon: Palette,
+      },
+    ],
+  },
+  {
+    heading: "Account & Security",
+    items: [
+      {
+        id: "profile",
+        label: "Profile",
+        scope: "Account",
+        icon: User,
+      },
+      {
+        id: "security",
+        label: "Credentials",
+        scope: "Account",
+        icon: Shield,
+      },
+    ],
+  },
+  {
+    heading: "Workspace Integrations",
+    items: [
+      {
+        id: "tokens",
+        label: "API Service Tokens",
+        scope: "Workspace",
+        icon: Key,
+      },
+    ],
+  },
+];
+
+const VALID_SECTIONS = new Set<SettingsSection>([
+  "appearance",
+  "profile",
+  "security",
+  "tokens",
+]);
+
+function SettingsPageContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const initialTab = searchParams.get("tab") as SettingsSection | null;
+  const [activeSection, setActiveSection] = useState<SettingsSection>(
+    initialTab && VALID_SECTIONS.has(initialTab) ? initialTab : "appearance",
+  );
+
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{
-    type: "success" | "error";
+    type: "success" | "danger";
     text: string;
   } | null>(null);
   const [formData, setFormData] = useState({
@@ -52,6 +112,21 @@ export default function AdminSettingsPage() {
     }
   }, [status, router]);
 
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as SettingsSection | null;
+    if (tabParam && VALID_SECTIONS.has(tabParam)) {
+      setActiveSection(tabParam);
+    }
+  }, [searchParams]);
+
+  const selectSection = (section: SettingsSection) => {
+    setActiveSection(section);
+    setMessage(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", section);
+    router.replace(`/admin/settings?${params.toString()}`, { scroll: false });
+  };
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -66,20 +141,18 @@ export default function AdminSettingsPage() {
           email: formData.email,
         }),
       });
-
       const data = await response.json();
-
       if (response.ok) {
-        setMessage({ type: "success", text: "Profile updated successfully!" });
-        setFormData({ ...formData, name: "", email: "" });
+        setMessage({ type: "success", text: "Profile updated successfully." });
+        setFormData((prev) => ({ ...prev, name: "", email: "" }));
       } else {
         setMessage({
-          type: "error",
-          text: data.error || "Failed to update profile",
+          type: "danger",
+          text: data.error || "Failed to update profile.",
         });
       }
-    } catch (error) {
-      setMessage({ type: "error", text: "An error occurred" });
+    } catch {
+      setMessage({ type: "danger", text: "Network error while updating profile." });
     } finally {
       setIsLoading(false);
     }
@@ -91,15 +164,15 @@ export default function AdminSettingsPage() {
     setMessage(null);
 
     if (formData.newPassword !== formData.confirmPassword) {
-      setMessage({ type: "error", text: "Passwords do not match" });
+      setMessage({ type: "danger", text: "New passwords do not match." });
       setIsLoading(false);
       return;
     }
 
     if (formData.newPassword && formData.newPassword.length < 6) {
       setMessage({
-        type: "error",
-        text: "Password must be at least 6 characters",
+        type: "danger",
+        text: "New password must be at least 6 characters.",
       });
       setIsLoading(false);
       return;
@@ -115,32 +188,34 @@ export default function AdminSettingsPage() {
           newPassword: formData.newPassword,
         }),
       });
-
       const data = await response.json();
 
       if (response.ok) {
         setMessage({
           type: "success",
-          text: "Credentials updated successfully! Please login again.",
+          text: "Credentials updated. Redirecting to sign in…",
         });
-        setFormData({
-          ...formData,
+        setFormData((prev) => ({
+          ...prev,
           currentPassword: "",
           newUsername: "",
           newPassword: "",
           confirmPassword: "",
-        });
+        }));
         setTimeout(() => {
           router.push("/admin/login");
-        }, 2000);
+        }, 1800);
       } else {
         setMessage({
-          type: "error",
-          text: data.error || "Failed to update credentials",
+          type: "danger",
+          text: data.error || "Failed to update credentials.",
         });
       }
-    } catch (error) {
-      setMessage({ type: "error", text: "An error occurred" });
+    } catch {
+      setMessage({
+        type: "danger",
+        text: "Network error while updating credentials.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -148,130 +223,199 @@ export default function AdminSettingsPage() {
 
   if (status === "loading") {
     return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-full">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      </AdminLayout>
+      <AdminShell>
+        <AdminSkeletonRows rows={5} />
+      </AdminShell>
     );
   }
 
   return (
-    <AdminLayout>
-      <div className="space-y-6 max-w-6xl">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Settings &amp; Access</h2>
-          <p className="text-muted-foreground">
-            Manage your administrator credentials, security, and API service tokens
-          </p>
-        </div>
+    <AdminShell>
+      <AdminPageHeader
+        breadcrumbs={[
+          { label: "Dashboard", href: "/admin" },
+          { label: "Settings" },
+        ]}
+        title="Settings"
+        description="Configure personal interface preferences for this device alongside account security and API tokens."
+      />
 
-        {message && (
-          <Alert variant={message.type === "error" ? "destructive" : "default"}>
-            {message.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4" />
-            ) : (
-              <AlertCircle className="h-4 w-4" />
-            )}
-            <AlertDescription>{message.text}</AlertDescription>
-          </Alert>
-        )}
+      {message && (
+        <AdminAlert variant={message.type} className="mb-5">
+          {message.text}
+        </AdminAlert>
+      )}
 
-        <Tabs defaultValue="tokens" className="space-y-6">
-          <TabsList className="bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-1">
-            <TabsTrigger value="tokens" className="gap-2">
-              <Key className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              API Service Tokens
-            </TabsTrigger>
-            <TabsTrigger value="account" className="gap-2">
-              <User className="w-4 h-4" />
-              Account &amp; Credentials
-            </TabsTrigger>
-          </TabsList>
+      {/* Compact Mobile Section Selector */}
+      <div className="lg:hidden mb-5">
+        <label
+          htmlFor="settings-section-select"
+          className="block text-[13px] font-semibold mb-1.5"
+          style={{ color: "var(--adm-text)" }}
+        >
+          Settings section
+        </label>
+        <select
+          id="settings-section-select"
+          value={activeSection}
+          onChange={(e) => selectSection(e.target.value as SettingsSection)}
+          className="adm-select w-full"
+        >
+          {NAV_GROUPS.map((group) => (
+            <optgroup key={group.heading} label={group.heading}>
+              {group.items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label} ({item.scope})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
 
-          {/* ── API Service Tokens Tab ─────────────────────── */}
-          <TabsContent value="tokens" className="space-y-6">
-            <ServiceTokenManager />
-          </TabsContent>
+      {/* Desktop Grouped Settings Index + Section Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-[264px_minmax(0,1fr)] gap-6 items-start">
+        <aside
+          aria-label="Settings sections"
+          className="hidden lg:block adm-panel p-3 space-y-5 sticky top-4"
+        >
+          {NAV_GROUPS.map((group) => (
+            <div key={group.heading} className="space-y-1">
+              <p
+                className="px-2.5 text-[11px] font-semibold uppercase tracking-wider m-0 mb-1.5"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
+                {group.heading}
+              </p>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => selectSection(item.id)}
+                    className="relative w-full flex items-start gap-2.5 px-2.5 py-2 text-left transition-colors"
+                    style={{
+                      borderRadius: "var(--adm-radius-ctrl)",
+                      backgroundColor: active
+                        ? "var(--adm-selected)"
+                        : "transparent",
+                      color: active
+                        ? "var(--adm-text)"
+                        : "var(--adm-text-secondary)",
+                    }}
+                  >
+                    {active && (
+                      <span
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
+                        style={{ backgroundColor: "var(--adm-accent)" }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-medium leading-snug">
+                        {item.label}
+                      </span>
+                      <span
+                        className="block text-[11px] leading-tight mt-0.5"
+                        style={{ color: "var(--adm-text-secondary)" }}
+                      >
+                        {item.scope}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </aside>
 
-          {/* ── Account Credentials Tab ────────────────────── */}
-          <TabsContent value="account" className="space-y-6">
-            {/* Profile Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="w-5 h-5" />
-                  Profile Information
-                </CardTitle>
-                <CardDescription>
-                  Update your name and email address
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+        <div className="min-w-0">
+          {activeSection === "appearance" && <AppearanceCustomizer />}
+
+          {activeSection === "profile" && (
+            <div className="max-w-[740px]">
+              <AdminPanel
+                title="Administrator Profile"
+                description="Update the display name and contact email associated with your administrator account."
+                actions={
+                  <AdminBadge variant="neutral">
+                    Signed in as {session?.user?.name || "Admin"}
+                  </AdminBadge>
+                }
+              >
                 <form onSubmit={handleUpdateProfile} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
+                  <AdminField
+                    id="profile-name"
+                    label="Display Name"
+                    helper={`Current: ${session?.user?.name || "Not set"}`}
+                  >
+                    <input
+                      id="profile-name"
                       type="text"
-                      placeholder="Your name"
+                      placeholder="Enter updated display name"
                       value={formData.name}
                       onChange={(e) =>
                         setFormData({ ...formData, name: e.target.value })
                       }
                       disabled={isLoading}
+                      className="adm-input"
                     />
-                  </div>
+                  </AdminField>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
+                  <AdminField
+                    id="profile-email"
+                    label="Email Address"
+                    helper={`Current: ${session?.user?.email || "Not set"}`}
+                  >
+                    <input
+                      id="profile-email"
                       type="email"
-                      placeholder="your@email.com"
+                      placeholder="name@supplementdecoded.com"
                       value={formData.email}
                       onChange={(e) =>
                         setFormData({ ...formData, email: e.target.value })
                       }
                       disabled={isLoading}
+                      className="adm-input"
                     />
+                  </AdminField>
+
+                  <div className="pt-2">
+                    <AdminButton
+                      type="submit"
+                      variant="primary"
+                      loading={isLoading}
+                      disabled={!formData.name.trim() && !formData.email.trim()}
+                    >
+                      <Save className="h-4 w-4" aria-hidden="true" />
+                      Update profile
+                    </AdminButton>
                   </div>
-
-                  <Button type="submit" disabled={isLoading}>
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        Update Profile
-                      </>
-                    )}
-                  </Button>
                 </form>
-              </CardContent>
-            </Card>
+              </AdminPanel>
+            </div>
+          )}
 
-            {/* Change Credentials */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="w-5 h-5" />
-                  Change Login Credentials
-                </CardTitle>
-                <CardDescription>
-                  Update your username and password. You will need to login again after changing credentials.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+          {activeSection === "security" && (
+            <div className="max-w-[740px]">
+              <AdminPanel
+                title="Login Credentials"
+                description="Change your administrator username or password. Changing credentials requires signing in again."
+              >
                 <form onSubmit={handleChangeCredentials} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currentPassword">Current Password *</Label>
-                    <Input
-                      id="currentPassword"
+                  <AdminField
+                    id="current-password"
+                    label="Current Password"
+                    required
+                  >
+                    <input
+                      id="current-password"
                       type="password"
+                      autoComplete="current-password"
                       placeholder="Enter current password"
                       value={formData.currentPassword}
                       onChange={(e) =>
@@ -282,79 +426,121 @@ export default function AdminSettingsPage() {
                       }
                       disabled={isLoading}
                       required
+                      className="adm-input"
                     />
-                  </div>
+                  </AdminField>
 
-                  <Separator />
+                  <hr
+                    className="border-0 border-t my-4"
+                    style={{ borderColor: "var(--adm-border)" }}
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="newUsername">New Username (optional)</Label>
-                    <Input
-                      id="newUsername"
+                  <AdminField
+                    id="new-username"
+                    label="New Username"
+                    optional
+                    helper="Leave blank to keep your current username."
+                  >
+                    <input
+                      id="new-username"
                       type="text"
-                      placeholder="Leave empty to keep current"
+                      autoComplete="username"
+                      placeholder="Leave blank to keep current"
                       value={formData.newUsername}
-                      onChange={(e) =>
-                        setFormData({ ...formData, newUsername: e.target.value })
-                      }
-                      disabled={isLoading}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword">New Password (optional)</Label>
-                    <Input
-                      id="newPassword"
-                      type="password"
-                      placeholder="Leave empty to keep current"
-                      value={formData.newPassword}
-                      onChange={(e) =>
-                        setFormData({ ...formData, newPassword: e.target.value })
-                      }
-                      disabled={isLoading}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      placeholder="Confirm new password"
-                      value={formData.confirmPassword}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          confirmPassword: e.target.value,
+                          newUsername: e.target.value,
                         })
                       }
                       disabled={isLoading}
+                      className="adm-input"
                     />
+                  </AdminField>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <AdminField
+                      id="new-password"
+                      label="New Password"
+                      optional
+                      helper="Minimum 6 characters."
+                    >
+                      <input
+                        id="new-password"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Leave blank to keep current"
+                        value={formData.newPassword}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            newPassword: e.target.value,
+                          })
+                        }
+                        disabled={isLoading}
+                        className="adm-input"
+                      />
+                    </AdminField>
+
+                    <AdminField
+                      id="confirm-password"
+                      label="Confirm New Password"
+                      optional
+                    >
+                      <input
+                        id="confirm-password"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Re-enter new password"
+                        value={formData.confirmPassword}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            confirmPassword: e.target.value,
+                          })
+                        }
+                        disabled={isLoading}
+                        className="adm-input"
+                      />
+                    </AdminField>
                   </div>
 
-                  <Button type="submit" disabled={isLoading} variant="destructive">
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <Key className="mr-2 h-4 w-4" />
-                        Update Credentials
-                      </>
-                    )}
-                  </Button>
+                  <AdminAlert variant="warning">
+                    You will be signed out immediately after saving new credentials.
+                  </AdminAlert>
 
-                  <p className="text-sm text-muted-foreground">
-                    ⚠️ You will be logged out after changing credentials
-                  </p>
+                  <div className="pt-1">
+                    <AdminButton
+                      type="submit"
+                      variant="danger"
+                      loading={isLoading}
+                    >
+                      <Key className="h-4 w-4" aria-hidden="true" />
+                      Update credentials
+                    </AdminButton>
+                  </div>
                 </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+              </AdminPanel>
+            </div>
+          )}
+
+          {activeSection === "tokens" && <ServiceTokenManager />}
+        </div>
       </div>
-    </AdminLayout>
+    </AdminShell>
+  );
+}
+
+export default function AdminSettingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminShell>
+          <AdminSkeletonRows rows={5} />
+        </AdminShell>
+      }
+    >
+      <SettingsPageContent />
+    </Suspense>
   );
 }
