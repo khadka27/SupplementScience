@@ -5,7 +5,7 @@ interface DoctorCalloutProps {
 }
 
 /**
- * DoctorCallout — "Talk to your doctor or pharmacist" reminder.
+ * DoctorCallout - "Talk to your doctor or pharmacist" reminder.
  * Placed near dosage and safety sections in health articles.
  * Uses role="note" so screen readers announce it clearly.
  */

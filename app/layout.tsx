@@ -95,7 +95,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* TODO: Once you have your Google Search Console verification code,
-             either add it here OR use the metadata.verification.google field above — not both. */}
+             either add it here OR use the metadata.verification.google field above - not both. */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -151,7 +151,7 @@ export default function RootLayout({
         className="font-sans antialiased min-h-screen relative"
         suppressHydrationWarning={true}
       >
-        {/* Skip to content — first focusable element for keyboard/screen reader users */}
+        {/* Skip to content - first focusable element for keyboard/screen reader users */}
         <a href="#main-content" className="skip-to-content">
           Skip to main content
         </a>

@@ -8,7 +8,6 @@ import {
   MultiFormComparisonMatrix,
 } from "@/components/redesign";
 import {
-  Sparkles,
   Layers,
   ArrowRight,
   CheckCircle2,
@@ -32,7 +31,7 @@ export default function RedesignShowcasePage() {
       <section className="bg-[#0E3B2F] text-white py-12 px-4 border-b border-emerald-900">
         <div className="max-w-6xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/20 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-4 border border-emerald-400/30">
-            <Sparkles className="w-3.5 h-3.5" /> Redesign Blueprint Implementation
+            <Layers className="w-3.5 h-3.5" /> Redesign Blueprint Implementation
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight">
             Supplement Decoded: Redesign Showcase

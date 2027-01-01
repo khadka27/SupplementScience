@@ -77,7 +77,7 @@ export function Footer() {
 
   return (
     <footer className="bg-[#0B1411] text-stone-300 border-t border-emerald-950/80 transition-colors selection:bg-emerald-500 selection:text-white">
-      
+
       {/* ── TOP CREDIBILITY MARQUEE / TRUST RIBBON ────────────────── */}
       <div className="border-b border-white/5 bg-black/25">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -107,13 +107,13 @@ export function Footer() {
       {/* ── MAIN FOOTER NAVIGATION & NEWSLETTER ───────────────────── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 items-start text-left">
-          
+
           {/* Col 1 (4 Cols): Brand Identity & Independence Charter */}
           <div className="lg:col-span-4 space-y-5">
             <Link
               href="/"
               className="inline-flex items-center group"
-              aria-label="SupplementDecoded — Home"
+              aria-label="SupplementDecoded - Home"
             >
               <Image
                 src="/logo.png"
@@ -390,7 +390,7 @@ export function Footer() {
       <div className="border-t border-white/5 bg-black/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 text-center sm:text-left">
-            
+
             <p>
               © {currentYear} SupplementDecoded. All rights reserved. Zero commercial bias.
             </p>

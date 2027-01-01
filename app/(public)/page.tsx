@@ -26,7 +26,8 @@ import {
   Search,
   ListChecks,
   HeartPulse,
-  Sparkles,
+  Droplets,
+  Microscope,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -359,7 +360,7 @@ export default async function Home() {
     Immunity: Shield,
     "Gut Health": Heart,
     "Brain Health": Brain,
-    "Skin & Hair": Sparkles,
+    "Skin & Hair": Droplets,
     "Weight Loss": TrendingUp,
     Vitamins: Leaf,
     "Joint Pain": HeartPulse,
@@ -369,7 +370,7 @@ export default async function Home() {
     "Women\u2019s Health": Heart,
     "Mental Health": Brain,
     "Sleep Cycle": Moon,
-    "Skin Care": Sparkles,
+    "Skin Care": Droplets,
   };
 
   const websiteSchema = generateWebsiteSchema(baseUrl);
@@ -408,7 +409,7 @@ export default async function Home() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-5 sm:gap-6 lg:gap-8">
-            {/* For — Clinical Green Accent */}
+            {/* For - Clinical Green Accent */}
             <div className="relative bg-white dark:bg-[#0D1217] border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow">
               <div className="h-1.5 w-full bg-emerald-600 dark:bg-emerald-500" />
               <div className="p-5 sm:p-8 md:p-10 flex flex-col h-full">
@@ -443,7 +444,7 @@ export default async function Home() {
               </div>
             </div>
 
-            {/* Not For — Clear Boundary Accent */}
+            {/* Not For - Clear Boundary Accent */}
             <div className="relative bg-white dark:bg-[#0D1217] border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow">
               <div className="h-1.5 w-full bg-rose-600 dark:bg-rose-500" />
               <div className="p-5 sm:p-8 md:p-10 flex flex-col h-full">
@@ -696,43 +697,43 @@ export default async function Home() {
                   {/* Image */}
                   {(mainFeaturedPost.cardImageUrl ||
                     mainFeaturedPost.featuredImageUrl) && (
-                    <div className="relative h-56 sm:h-72 md:h-96 overflow-hidden bg-slate-100 dark:bg-slate-900">
-                      <Image
-                        src={
-                          mainFeaturedPost.cardImageUrl ||
-                          mainFeaturedPost.featuredImageUrl ||
-                          ""
-                        }
-                        alt={
-                          mainFeaturedPost.featuredImageAlt ||
-                          mainFeaturedPost.title
-                        }
-                        fill
-                        sizes="(max-width: 768px) 100vw, 50vw"
-                        priority
-                        className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
-                        unoptimized={
-                          (
+                      <div className="relative h-56 sm:h-72 md:h-96 overflow-hidden bg-slate-100 dark:bg-slate-900">
+                        <Image
+                          src={
                             mainFeaturedPost.cardImageUrl ||
                             mainFeaturedPost.featuredImageUrl ||
                             ""
-                          ).startsWith("http") ||
-                          (
-                            mainFeaturedPost.cardImageUrl ||
-                            mainFeaturedPost.featuredImageUrl ||
-                            ""
-                          ).startsWith("/images/")
-                        }
-                      />
-                      <div className="absolute inset-0 bg-linear-to-tr from-black/40 via-transparent to-transparent opacity-60" />
-                    </div>
-                  )}
+                          }
+                          alt={
+                            mainFeaturedPost.featuredImageAlt ||
+                            mainFeaturedPost.title
+                          }
+                          fill
+                          sizes="(max-width: 768px) 100vw, 50vw"
+                          priority
+                          className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
+                          unoptimized={
+                            (
+                              mainFeaturedPost.cardImageUrl ||
+                              mainFeaturedPost.featuredImageUrl ||
+                              ""
+                            ).startsWith("http") ||
+                            (
+                              mainFeaturedPost.cardImageUrl ||
+                              mainFeaturedPost.featuredImageUrl ||
+                              ""
+                            ).startsWith("/images/")
+                          }
+                        />
+                        <div className="absolute inset-0 bg-linear-to-tr from-black/40 via-transparent to-transparent opacity-60" />
+                      </div>
+                    )}
 
                   {/* Content */}
                   <div className="p-5 sm:p-8 md:p-14 flex flex-col justify-center bg-gradient-to-br from-white to-slate-50/80 dark:from-[#0C1117] dark:to-[#0F1720]">
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
                       <div className="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 border border-amber-200 dark:border-amber-800/50 shadow-2xs whitespace-nowrap shrink-0">
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" /> Research Spotlight
+                        <Microscope className="w-3.5 h-3.5 shrink-0" /> Research Spotlight
                       </div>
                       {mainFeaturedPost.category && (
                         <div className="bg-[#0E3B2F]/10 text-[#0E3B2F] dark:text-emerald-300 dark:bg-emerald-950/50 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border border-[#0E3B2F]/20 dark:border-emerald-800/50 whitespace-nowrap shrink-0">

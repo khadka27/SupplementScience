@@ -129,7 +129,7 @@ async function runTests() {
     const html = `
       <h2>Sources</h2>
       <ol>
-        <li><p><a href="https://example.org/study">Double-Blind, Placebo-Controlled Study (Phase II) — Smith et al., 2022</a></p></li>
+        <li><p><a href="https://example.org/study">Double-Blind, Placebo-Controlled Study (Phase II) - Smith et al., 2022</a></p></li>
       </ol>
     `;
     const res = processIngredientContent(html);
@@ -137,7 +137,7 @@ async function runTests() {
     const titleLink = frag.querySelector("a.sd-source-title");
     assert.equal(
       (titleLink?.textContent || "").trim(),
-      "Double-Blind, Placebo-Controlled Study (Phase II) — Smith et al., 2022",
+      "Double-Blind, Placebo-Controlled Study (Phase II) - Smith et al., 2022",
     );
     assert.equal(frag.querySelectorAll(".sd-source-meta").length, 0);
   });

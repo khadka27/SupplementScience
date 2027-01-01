@@ -33,7 +33,7 @@ import {
   Loader2,
   Globe,
   ImageIcon,
-  Sparkles,
+  SearchCheck,
   ArrowLeft,
   FileText,
   RefreshCw,
@@ -356,7 +356,7 @@ export default function BlogEditorForm({
               onClick={autoGenerateSEO}
               className="text-xs h-8 gap-1.5 text-emerald-700 dark:text-emerald-400 border-emerald-300/70 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-semibold"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <SearchCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Auto-Fill SEO</span>
             </Button>
 
@@ -474,7 +474,7 @@ export default function BlogEditorForm({
                     onClick={autoGenerateSEO}
                     className="text-xs h-7 gap-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <SearchCheck className="w-3.5 h-3.5" />
                     Auto-Fill SEO
                   </Button>
                 </div>

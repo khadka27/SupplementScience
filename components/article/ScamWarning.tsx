@@ -6,7 +6,7 @@ interface ScamWarningProps {
 }
 
 /**
- * ScamWarning — distinctive bordered callout for scam/fraud alerts.
+ * ScamWarning - distinctive bordered callout for scam/fraud alerts.
  * Shield icon + "Warning" label so meaning is never conveyed by color alone.
  * Uses role="alert" so screen readers prioritize it.
  */

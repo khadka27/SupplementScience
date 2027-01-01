@@ -13,7 +13,6 @@ import {
   FileText,
   Lock,
   Search,
-  Sparkles,
 } from "lucide-react";
 
 const baseUrl = (
@@ -131,12 +130,12 @@ const GOVERNANCE_LINKS = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#070A0D] text-stone-900 dark:text-stone-100 transition-colors">
-      
+
       {/* ── 1. HERO SECTION (ALIGNED TIGHTLY UNDER 80PX NAVBAR) ───── */}
       <section className="relative pt-20 sm:pt-[84px] pb-16 overflow-hidden border-b border-stone-200/80 dark:border-stone-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
           <div className="max-w-3xl text-left">
-            
+
             {/* Live Indicator Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-[10px] sm:text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-4">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -152,7 +151,7 @@ export default function AboutPage() {
             <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed font-sans font-normal mb-10">
               SupplementDecoded was established to dismantle the marketing fluff of the $180B global
               supplement industry. We extract therapeutic dosage thresholds, bioavailability kinetics,
-              and heavy metal safety screens directly from published RCTs — with zero sponsor funding,
+              and heavy metal safety screens directly from published RCTs - with zero sponsor funding,
               zero affiliate links, and zero pay-to-play reviews.
             </p>
 
@@ -201,7 +200,7 @@ export default function AboutPage() {
       <section className="py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start w-full">
-            
+
             {/* Left Column: The Problem with Supplement Marketing */}
             <div className="space-y-6 text-left w-full min-w-0">
               <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[10px] font-mono font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
@@ -319,7 +318,7 @@ export default function AboutPage() {
       {/* ── 4. THE STRICT ANTI-AFFILIATE COVENANT ──────────────────── */}
       <section className="py-16 sm:py-20 bg-stone-100/70 dark:bg-stone-900/40 border-y border-stone-200/80 dark:border-stone-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-left">
-          
+
           <div className="max-w-2xl mx-auto text-center mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 text-[10px] font-mono font-bold text-emerald-900 dark:text-emerald-300 uppercase tracking-wider mb-3">
               <Lock className="w-3.5 h-3.5" />
@@ -389,7 +388,7 @@ export default function AboutPage() {
       {/* ── 5. HIERARCHY OF EVIDENCE (5-TIER SCALE) ───────────────── */}
       <section className="py-16 sm:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-left">
-          
+
           <div className="text-center max-w-xl mx-auto mb-12">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[10px] font-mono font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
               <Scale className="w-3.5 h-3.5" />
@@ -411,24 +410,22 @@ export default function AboutPage() {
               return (
                 <div
                   key={lvl.grade}
-                  className={`p-5 rounded-2xl border transition-all ${
-                    isGradeA
+                  className={`p-5 rounded-2xl border transition-all ${isGradeA
                       ? "bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 shadow-xs"
                       : isDiscarded
-                      ? "bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-900/50"
-                      : "bg-white dark:bg-[#0D1217] border-stone-200/90 dark:border-stone-800 shadow-2xs"
-                  }`}
+                        ? "bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-900/50"
+                        : "bg-white dark:bg-[#0D1217] border-stone-200/90 dark:border-stone-800 shadow-2xs"
+                    }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-2.5">
                       <span
-                        className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase tracking-wider ${
-                          isGradeA
+                        className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase tracking-wider ${isGradeA
                             ? "bg-emerald-600 text-white"
                             : isDiscarded
-                            ? "bg-red-600 text-white"
-                            : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300"
-                        }`}
+                              ? "bg-red-600 text-white"
+                              : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300"
+                          }`}
                       >
                         {lvl.grade}
                       </span>
@@ -456,7 +453,7 @@ export default function AboutPage() {
       {/* ── 6. INSTITUTIONAL POLICIES & GOVERNANCE ─────────────────── */}
       <section className="py-16 bg-white dark:bg-[#0D1217] border-t border-stone-200/80 dark:border-stone-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-left">
-          
+
           <div className="max-w-2xl mb-10">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[10px] font-mono font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -507,7 +504,7 @@ export default function AboutPage() {
       <section className="py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-[#0E3B2F] via-[#11483A] to-[#0A2E24] text-white shadow-2xl shadow-emerald-950/20 border border-emerald-800/40 text-center relative overflow-hidden">
-            
+
             <div className="relative z-10 max-w-2xl mx-auto">
               <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-300 font-bold block mb-2">
                 EVIDENCE OVER MARKETING CLAIMS

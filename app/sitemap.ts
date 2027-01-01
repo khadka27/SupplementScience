@@ -8,7 +8,7 @@ const baseUrl =
 function absoluteImageUrl(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  // Relative path — prepend baseUrl
+  // Relative path - prepend baseUrl
   return `${baseUrl}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 

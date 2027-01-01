@@ -12,7 +12,6 @@ import {
   Microscope,
   Search,
   ShieldCheck,
-  Sparkles,
   BookOpen,
   LifeBuoy,
   AlertOctagon,
@@ -182,7 +181,7 @@ export function Navbar() {
             <Link
               href="/"
               className="flex items-center group shrink-0 min-h-[44px]"
-              aria-label="SupplementDecoded — Home"
+              aria-label="SupplementDecoded - Home"
             >
               <Image
                 src="/logo.png"
@@ -296,7 +295,7 @@ export function Navbar() {
                       <Link
                         href="/"
                         onClick={() => setMobileOpen(false)}
-                        aria-label="SupplementDecoded — Home"
+                        aria-label="SupplementDecoded - Home"
                         className="inline-block"
                       >
                         <Image
@@ -461,15 +460,15 @@ export function Navbar() {
                         (result.matchPercentage >= 88
                           ? "100% MATCH"
                           : result.matchPercentage >= 68
-                          ? "70% MATCH"
-                          : "50% MATCH");
+                            ? "70% MATCH"
+                            : "50% MATCH");
 
                       const tierBadge =
                         tier === "100% MATCH"
                           ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
                           : tier === "70% MATCH"
-                          ? "bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-800"
-                          : "bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800";
+                            ? "bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-800"
+                            : "bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800";
 
                       return (
                         <Link
@@ -479,11 +478,10 @@ export function Navbar() {
                             setSearchOpen(false);
                             setQuery("");
                           }}
-                          className={`block p-4 sm:p-5 transition-colors ${
-                            isSelected
+                          className={`block p-4 sm:p-5 transition-colors ${isSelected
                               ? "bg-emerald-50/70 dark:bg-emerald-950/40"
                               : "hover:bg-slate-50 dark:hover:bg-slate-900/60"
-                          }`}
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">

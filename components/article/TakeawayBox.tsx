@@ -6,7 +6,7 @@ interface TakeawayBoxProps {
 }
 
 /**
- * TakeawayBox — "Key Takeaways" summary at the top of every article.
+ * TakeawayBox - "Key Takeaways" summary at the top of every article.
  * Brief (3–5 bullets), plain language, readable in 30 seconds.
  * WCAG AA contrast, semantic <section> with aria-label.
  */

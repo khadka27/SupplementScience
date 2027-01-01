@@ -29,7 +29,8 @@ import { cn } from "@/lib/utils";
 import {
   Save,
   Loader2,
-  Sparkles,
+  SlidersHorizontal,
+  Eye,
   ShieldCheck,
   User,
   CheckCircle2,
@@ -91,7 +92,7 @@ export function EditorSidebar({
       <Card className="border-border/80 bg-card shadow-xs overflow-hidden">
         <CardHeader className="py-3 px-4 bg-muted/30 border-b border-border/50 flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-500" />
+            <SlidersHorizontal className="h-4 w-4 text-emerald-500" />
             <h3 className="text-xs font-semibold tracking-tight text-foreground uppercase">
               Publication Settings
             </h3>
@@ -703,7 +704,7 @@ export function EditorSidebar({
 
           <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 px-1 border-t border-border/50">
             <span className="flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-emerald-500" />
+              <Eye className="h-3 w-3 text-emerald-500" />
               Live preview enabled
             </span>
             <span className="flex items-center gap-0.5 font-mono text-[10px]">

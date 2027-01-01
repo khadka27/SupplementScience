@@ -5,7 +5,7 @@ import {
   ShieldAlert,
   CheckCircle2,
   Microscope,
-  Sparkles,
+  Atom,
   Scale,
   Dna,
   FileCheck2,
@@ -97,10 +97,10 @@ export default async function IngredientsPage({
     publishedAt: post.publishedAt ? post.publishedAt.toISOString() : null,
     category: post.category
       ? {
-          id: post.category.id,
-          name: post.category.name,
-          slug: post.category.slug,
-        }
+        id: post.category.id,
+        name: post.category.name,
+        slug: post.category.slug,
+      }
       : null,
   }));
 
@@ -304,7 +304,7 @@ export default async function IngredientsPage({
                 3. Therapeutic Clinical Dose Windows
               </h3>
               <p className="text-sm sm:text-base text-slate-600 dark:text-stone-300 leading-relaxed">
-                Supplement manufacturers frequently engage in "fairy dusting" —
+                Supplement manufacturers frequently engage in "fairy dusting" -
                 including an ingredient at 10% of the active dose just to claim
                 it on the label. We define the exact milligram threshold where
                 statistically significant clinical effects occur.
@@ -386,7 +386,7 @@ export default async function IngredientsPage({
             <div className="bg-white dark:bg-[#0D1217] rounded-2xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
+                  <Atom className="w-5 h-5" />
                 </div>
                 <h3 className="font-bold text-slate-900 dark:text-white text-base">
                   Amino Acids & Peptides

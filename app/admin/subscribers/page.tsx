@@ -389,9 +389,8 @@ export default function SubscribersPage() {
                           }
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                              sub.isActive ? "bg-emerald-500" : "bg-slate-400"
-                            }`}
+                            className={`w-1.5 h-1.5 rounded-full mr-1.5 ${sub.isActive ? "bg-emerald-500" : "bg-slate-400"
+                              }`}
                           />
                           {sub.isActive ? "Active" : "Unsubscribed"}
                         </Badge>
@@ -399,11 +398,11 @@ export default function SubscribersPage() {
                       <TableCell className="text-sm text-slate-500 dark:text-slate-400">
                         {sub.subscribedAt
                           ? new Date(sub.subscribedAt).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })
-                          : "—"}
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })
+                          : "-"}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">

@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   Beaker,
   Scale,
-  Sparkles,
   ChevronRight,
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";

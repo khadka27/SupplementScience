@@ -19,7 +19,6 @@ import {
   ExternalLink,
   PlusCircle,
   PenLine,
-  Sparkles,
   ChevronRight,
   ShieldCheck,
 } from "lucide-react";
@@ -103,7 +102,7 @@ const navGroups: NavGroup[] = [
       {
         title: "New Safety Guide",
         href: "/admin/guides/new",
-        icon: Sparkles,
+        icon: ShieldCheck,
         isCreateAction: true,
       },
       {

@@ -58,7 +58,7 @@ export default function SafetyMeasuresPage() {
               <p className="font-semibold text-primary/90">
                 Supplements do not replace balanced nutrition, physical
                 activity, medical care, or healthy lifestyle habits. Where used,
-                they should be considered optional and supportive—not
+                they should be considered optional and supportive-not
                 foundational.
               </p>
 
@@ -138,7 +138,7 @@ export default function SafetyMeasuresPage() {
               </ul>
               <p>
                 When safety data is limited, it should be treated as
-                uncertain—not assumed safe.
+                uncertain-not assumed safe.
               </p>
 
               <h2>4. Check for Drug and Supplement Interactions</h2>

@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Plus,
   PenLine,
-  Sparkles,
   FlaskConical,
   Star,
   Menu,
@@ -218,7 +217,7 @@ export function AdminNavbar({ onMobileMenuToggle }: AdminNavbarProps) {
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
               <Link href="/admin/guides/new" className="flex items-center gap-2.5 py-2">
-                <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                 <span className="text-xs font-semibold">Safety Guide</span>
               </Link>
             </DropdownMenuItem>

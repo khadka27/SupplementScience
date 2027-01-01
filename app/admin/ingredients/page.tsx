@@ -36,7 +36,6 @@ import {
   RefreshCw,
   CheckCircle2,
   Clock,
-  Sparkles,
   Folder,
   SlidersHorizontal,
   Layers,

@@ -52,7 +52,6 @@ import {
   Star,
   CheckCircle2,
   Clock,
-  Sparkles,
   RefreshCw,
   FolderOpen,
 } from "lucide-react";

@@ -7,7 +7,7 @@ const DEFAULT_IDX = 1; // 1.125rem = 18px default
 const STORAGE_KEY = "sd-font-size-idx";
 
 /**
- * TextSizeControl — A− / A+ buttons that adjust the site font size.
+ * TextSizeControl - A− / A+ buttons that adjust the site font size.
  * Persisted in localStorage. Applied via CSS custom property on <html>.
  * Respects browser zoom on top of this.
  */

@@ -9,7 +9,6 @@ import {
   X,
   ArrowRight,
   CheckCircle2,
-  Sparkles,
   LayoutGrid,
   List,
   FlaskConical,
@@ -149,7 +148,7 @@ function getIngredientClinicalMeta(slug: string, categoryName?: string | null) {
         bioactive: "Standardized 3% Rosavins / 1% Salidroside",
         doseWindow: "200 – 400 mg morning",
         badgeColor: "rose",
-        icon: Sparkles,
+        icon: Sun,
       };
     case "lions-mane":
       return {

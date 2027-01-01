@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 
-// Always run dynamically — this redirect page must query DB at request time
+// Always run dynamically - this redirect page must query DB at request time
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 

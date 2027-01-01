@@ -12,7 +12,6 @@ import {
   ExternalLink,
   Check,
   X,
-  Sparkles,
   Info,
   Pill,
 } from "lucide-react";
@@ -265,7 +264,7 @@ export function MobileStickySheet({
               
               <DrawerHeader className="p-0 mb-4 text-left">
                 <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0E3B2F] dark:text-emerald-400 uppercase tracking-wider mb-1">
-                  <Sparkles className="w-3.5 h-3.5" /> Lab-Verified Benchmark Pick
+                  <Award className="w-3.5 h-3.5" /> Lab-Verified Benchmark Pick
                 </div>
                 <DrawerTitle className="font-serif text-xl font-bold text-[#0F172A] dark:text-slate-100">
                   {topBrandName}

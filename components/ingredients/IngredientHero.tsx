@@ -7,7 +7,7 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  Sparkles,
+  MessageSquareText,
 } from "lucide-react";
 import { Post } from "@/lib/types";
 
@@ -124,9 +124,9 @@ export function IngredientHero({
   const dateLabel = hasReviewedAt
     ? "Last reviewed:"
     : post.updatedAt &&
-        post.publishedAt &&
-        new Date(post.updatedAt).getTime() >
-          new Date(post.publishedAt).getTime() + 86400000
+      post.publishedAt &&
+      new Date(post.updatedAt).getTime() >
+      new Date(post.publishedAt).getTime() + 86400000
       ? "Updated:"
       : "Published:";
 
@@ -293,7 +293,7 @@ export function IngredientHero({
                 id={`summarize-label-${uid}`}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[#475E55] dark:text-[#BBCEC5] shrink-0"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#11654F] dark:text-[#80DDBB]" aria-hidden="true" />
+                <MessageSquareText className="w-3.5 h-3.5 text-[#11654F] dark:text-[#80DDBB]" aria-hidden="true" />
                 <span>Summarize with AI</span>
               </div>
 
@@ -335,7 +335,7 @@ export function IngredientHero({
           </div>
         </div>
 
-        {/* Desktop Illustration (>= 900px) — neutral studio matte matching opaque product photos */}
+        {/* Desktop Illustration (>= 900px) - neutral studio matte matching opaque product photos */}
         {hasImage && (
           <figure className="hidden @[900px]:flex items-center justify-center bg-[#F4F4F4] border-l border-[#DCE6DE] dark:border-[#334940] relative p-6">
             <div className="relative w-full aspect-square max-h-[340px] mx-auto">

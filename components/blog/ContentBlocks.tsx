@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 import {
   Pill,
   AlertTriangle,
-  Sparkles,
+  ListChecks,
   Calendar,
   TrendingUp,
 } from "lucide-react";
@@ -28,7 +28,7 @@ export function QuickSummary({ children, className }: ContentBlockProps) {
     >
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-          <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          <ListChecks className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           Quick Summary
         </CardTitle>
       </CardHeader>

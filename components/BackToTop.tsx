@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArrowUp } from "lucide-react";
 
 /**
- * BackToTop — fixed button that appears after 400px scroll.
+ * BackToTop - fixed button that appears after 400px scroll.
  * Large touch target (48×48px), labeled for screen readers,
  * hidden via opacity (stays in DOM so it doesn't cause layout shift).
  * Respects prefers-reduced-motion via CSS.

@@ -56,7 +56,7 @@
 
 ---
 
-## 📌 TASK A — CATEGORY REVIEW BLOG
+## 📌 TASK A - CATEGORY REVIEW BLOG
 
 Write a **complete supplement review blog** using:
 
@@ -94,7 +94,7 @@ Write a **complete supplement review blog** using:
 
 ---
 
-## 📌 TASK B — INTERNAL LINKING RULES
+## 📌 TASK B - INTERNAL LINKING RULES
 
 ### Ingredient Mentions → Link To:
 ```
@@ -116,7 +116,7 @@ Write a **complete supplement review blog** using:
 
 ---
 
-## 📌 TASK C — INGREDIENT PAGES (SEPARATE OUTPUT)
+## 📌 TASK C - INGREDIENT PAGES (SEPARATE OUTPUT)
 
 For each ingredient used, generate **standalone pages** that map to:
 ```

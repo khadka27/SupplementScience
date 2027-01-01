@@ -34,7 +34,7 @@ import {
   Link as LinkIcon,
   Globe,
   ImageIcon,
-  Sparkles,
+  SearchCheck,
   ArrowLeft,
   FlaskConical,
   RefreshCw,
@@ -376,7 +376,7 @@ export default function IngredientEditorForm({
               onClick={autoGenerateSEO}
               className="text-xs h-8 gap-1.5 text-violet-700 dark:text-violet-400 border-violet-300/70 dark:border-violet-800/60 hover:bg-violet-50 dark:hover:bg-violet-950/40 font-semibold"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <SearchCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Auto-Fill SEO</span>
             </Button>
 
@@ -540,7 +540,7 @@ export default function IngredientEditorForm({
                     onClick={autoGenerateSEO}
                     className="text-xs h-7 gap-1.5 text-violet-600 hover:text-violet-700 hover:bg-violet-50 dark:hover:bg-violet-950/40"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <SearchCheck className="w-3.5 h-3.5" />
                     Auto-Fill SEO
                   </Button>
                 </div>

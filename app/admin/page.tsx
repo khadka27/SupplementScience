@@ -19,7 +19,6 @@ import {
   Folder,
   Tags,
   TrendingUp,
-  Sparkles,
   BookOpen,
   FlaskConical,
   ExternalLink,
@@ -162,7 +161,7 @@ export default function AdminDashboardPage() {
               </Link>
               <Link href="/admin/guides/new">
                 <Button variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold text-xs h-10 px-3.5 rounded-xl transition-all">
-                  <Sparkles className="w-4 h-4 mr-1.5 text-emerald-300" />
+                  <BookOpen className="w-4 h-4 mr-1.5 text-emerald-300" />
                   New Guide
                 </Button>
               </Link>
@@ -341,7 +340,7 @@ export default function AdminDashboardPage() {
               className="flex items-start gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-[#121820] hover:bg-teal-50/60 dark:hover:bg-teal-950/30 border border-stone-200/80 dark:border-stone-800 hover:border-teal-300 dark:hover:border-teal-800/60 transition-all group"
             >
               <div className="p-2.5 rounded-xl bg-teal-600 text-white shadow-xs group-hover:scale-105 transition-transform">
-                <Sparkles className="w-5 h-5" />
+                <BookOpen className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">

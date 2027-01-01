@@ -10,7 +10,6 @@ import {
   ExternalLink,
   ChevronDown,
   Info,
-  Sparkles,
   Award,
   FlaskConical,
   Target,
@@ -216,7 +215,7 @@ export function MultiFormComparisonMatrix({
       case "Editor's Choice":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[#E7ECE9] dark:bg-emerald-950/70 text-[#0E3B2F] dark:text-emerald-300 border border-[#0E3B2F]/20 dark:border-emerald-700/60 shadow-xs whitespace-nowrap">
-            <Sparkles className="w-3 h-3 text-[#0E3B2F] dark:text-emerald-400 shrink-0" /> Editor&apos;s Choice
+            <Award className="w-3 h-3 text-[#0E3B2F] dark:text-emerald-400 shrink-0" /> Editor&apos;s Choice
           </span>
         );
       case "Clinical Gold Standard":

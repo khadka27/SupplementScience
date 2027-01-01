@@ -34,7 +34,7 @@ import {
   Link as LinkIcon,
   Globe,
   ImageIcon,
-  Sparkles,
+  SearchCheck,
   ArrowLeft,
   Star,
   RefreshCw,
@@ -389,7 +389,7 @@ export default function ReviewEditorForm({
               onClick={autoGenerateSEO}
               className="text-xs h-8 gap-1.5 text-rose-700 dark:text-rose-400 border-rose-300/70 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <SearchCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Auto-Fill SEO</span>
             </Button>
 
@@ -553,7 +553,7 @@ export default function ReviewEditorForm({
                     onClick={autoGenerateSEO}
                     className="text-xs h-7 gap-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <SearchCheck className="w-3.5 h-3.5" />
                     Auto-Fill SEO
                   </Button>
                 </div>

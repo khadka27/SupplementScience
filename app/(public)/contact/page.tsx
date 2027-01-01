@@ -110,12 +110,12 @@ const FAQS = [
 export default function ContactPage() {
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#070A0D] text-stone-900 dark:text-stone-100 transition-colors">
-      
+
       {/* ── TOP HERO HEADER (SEAMLESSLY UNDER 80PX NAVBAR) ────────── */}
       <section className="relative pt-20 sm:pt-[84px] pb-12 overflow-hidden border-b border-stone-200/80 dark:border-stone-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
           <div className="max-w-3xl">
-            
+
             {/* Live Status Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-[10px] sm:text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-4">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -161,7 +161,7 @@ export default function ContactPage() {
       <section className="py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start w-full">
-            
+
             {/* Left Column: Direct Specialized Channels */}
             <div className="w-full lg:w-[42%] space-y-6 shrink-0">
               <div>
@@ -222,7 +222,7 @@ export default function ContactPage() {
                   <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                   <span>Editorial Intake Guidelines</span>
                 </h4>
-                
+
                 <div className="space-y-3 text-xs">
                   <div>
                     <span className="font-bold text-emerald-950 dark:text-emerald-200 block mb-0.5">
@@ -280,7 +280,7 @@ export default function ContactPage() {
       {/* ── FREQUENTLY ASKED QUESTIONS (EDITORIAL INTEGRITY) ────────── */}
       <section className="py-16 sm:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-left">
-          
+
           <div className="text-center max-w-xl mx-auto mb-12">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[10px] font-mono font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
               <HelpCircle className="w-3.5 h-3.5" />
@@ -314,7 +314,7 @@ export default function ContactPage() {
       <section className="pb-16 sm:pb-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-[#0E3B2F] via-[#11483A] to-[#0A2E24] text-white shadow-2xl shadow-emerald-950/20 border border-emerald-800/40 text-center relative overflow-hidden">
-            
+
             <div className="relative z-10 max-w-2xl mx-auto">
               <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-300 font-bold block mb-2">
                 PEER-REVIEWED CLINICAL RESEARCH MONOGRAPHS
@@ -324,7 +324,7 @@ export default function ContactPage() {
               </h2>
               <p className="text-emerald-100/85 text-xs sm:text-sm leading-relaxed mb-8">
                 Explore our independent research library with therapeutic dosing thresholds,
-                bioavailability rankings, and heavy metal screens — independent of sponsor influence.
+                bioavailability rankings, and heavy metal screens - independent of sponsor influence.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">

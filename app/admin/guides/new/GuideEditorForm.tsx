@@ -34,7 +34,7 @@ import {
   Link as LinkIcon,
   Globe,
   ImageIcon,
-  Sparkles,
+  SearchCheck,
   ArrowLeft,
   BookOpen,
   RefreshCw,
@@ -386,7 +386,7 @@ export default function GuideEditorForm({
               onClick={autoGenerateSEO}
               className="text-xs h-8 gap-1.5 text-teal-700 dark:text-teal-400 border-teal-300/70 dark:border-teal-800/60 hover:bg-teal-50 dark:hover:bg-teal-950/40 font-semibold"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <SearchCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Auto-Fill SEO</span>
             </Button>
 
@@ -521,7 +521,7 @@ export default function GuideEditorForm({
                     onClick={autoGenerateSEO}
                     className="text-xs h-7 gap-1.5 text-teal-600 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <SearchCheck className="w-3.5 h-3.5" />
                     Auto-Fill SEO
                   </Button>
                 </div>

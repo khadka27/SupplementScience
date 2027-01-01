@@ -338,12 +338,12 @@ export function ClinicalHeroSearch({
       {/* ── THE HERO BANNER RIBBON (NO EXTRA GAP UNDER NAVBAR) ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 sm:mt-3 mb-6">
         <div className="relative rounded-3xl overflow-visible bg-gradient-to-r from-[#0E3B2F] via-[#11483A] to-[#0A2E24] shadow-2xl shadow-emerald-950/20 border border-emerald-800/40">
-          
+
           <div className="grid grid-cols-1 lg:grid-cols-12 items-center min-h-[380px] lg:min-h-[420px] px-6 sm:px-10 lg:px-14 py-10 lg:py-8 gap-8">
-            
+
             {/* Left Column: Heading + Copy + Action Buttons + Real Search */}
             <div className="lg:col-span-7 flex flex-col justify-center z-20 text-left">
-              
+
               {/* Line 1: Subdued Headline on Banner */}
               <div className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-emerald-200/90 tracking-tight leading-tight">
                 The Human-Trial Dossier on
@@ -357,13 +357,13 @@ export function ClinicalHeroSearch({
               {/* Subtext */}
               <p className="text-emerald-100/85 text-sm sm:text-base leading-relaxed max-w-xl mb-7 font-sans font-normal">
                 We extract therapeutic dosage thresholds, bioavailability kinetics, and heavy metal
-                safety screens directly from published RCTs — no kickbacks, no influencer deals,
+                safety screens directly from published RCTs - no kickbacks, no influencer deals,
                 no marketing fluff.
               </p>
 
               {/* ── ACTION ROW: [View Catalog] [ REAL FUZZY SEARCH BAR ] [ SEARCH BUTTON ] ── */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                
+
                 {/* 1. View Research Catalog Button */}
                 <Link
                   href="/ingredients"
@@ -375,22 +375,20 @@ export function ClinicalHeroSearch({
                 {/* 2. Real Fuzzy Search Bar + Submit Button */}
                 <div ref={containerRef} className="relative flex-1 min-w-[260px] sm:min-w-[320px]">
                   <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-                    
+
                     {/* Search Input Box */}
                     <div
-                      className={`relative flex items-center flex-1 h-12 bg-white/95 dark:bg-[#070A0D]/95 backdrop-blur-md rounded-xl border-2 transition-all duration-200 shadow-lg ${
-                        isFocused
+                      className={`relative flex items-center flex-1 h-12 bg-white/95 dark:bg-[#070A0D]/95 backdrop-blur-md rounded-xl border-2 transition-all duration-200 shadow-lg ${isFocused
                           ? "border-emerald-300 dark:border-emerald-500 ring-4 ring-emerald-400/20"
                           : "border-white/30 dark:border-emerald-900/60 hover:border-emerald-300"
-                      }`}
+                        }`}
                     >
                       {isLoading ? (
                         <Loader2 className="w-4 h-4 ml-3.5 shrink-0 text-emerald-600 animate-spin" />
                       ) : (
                         <Search
-                          className={`w-4 h-4 ml-3.5 shrink-0 transition-colors ${
-                            isFocused ? "text-[#0E3B2F] dark:text-emerald-400" : "text-stone-400"
-                          }`}
+                          className={`w-4 h-4 ml-3.5 shrink-0 transition-colors ${isFocused ? "text-[#0E3B2F] dark:text-emerald-400" : "text-stone-400"
+                            }`}
                         />
                       )}
 
@@ -470,11 +468,10 @@ export function ClinicalHeroSearch({
                                 aria-selected={isSelected}
                                 onMouseEnter={() => setSelectedIndex(index)}
                                 onClick={() => handleSelect(item)}
-                                className={`w-full text-left px-4 py-3 flex flex-col gap-1 transition-colors ${
-                                  isSelected
+                                className={`w-full text-left px-4 py-3 flex flex-col gap-1 transition-colors ${isSelected
                                     ? "bg-emerald-50/80 dark:bg-emerald-950/40"
                                     : "hover:bg-stone-50/80 dark:hover:bg-stone-900/40"
-                                }`}
+                                  }`}
                               >
                                 {/* Line 1: Title + Monograph/Guide Tag + Match Percentage */}
                                 <div className="flex items-center justify-between gap-3 min-w-0">
@@ -485,11 +482,10 @@ export function ClinicalHeroSearch({
                                   <div className="flex items-center gap-1.5 shrink-0">
                                     {/* Type Tag */}
                                     <span
-                                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider shrink-0 ${
-                                        isMonograph
+                                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider shrink-0 ${isMonograph
                                           ? "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60"
                                           : "bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60"
-                                      }`}
+                                        }`}
                                     >
                                       {isMonograph ? "Monograph" : "Guide"}
                                     </span>
@@ -497,19 +493,18 @@ export function ClinicalHeroSearch({
                                     {/* Fuzzy Match Tier */}
                                     {item.matchPercentage !== undefined && query.trim() && (
                                       <span
-                                        className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 ${
-                                          item.matchPercentage >= 88
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 ${item.matchPercentage >= 88
                                             ? "text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800"
                                             : item.matchPercentage >= 68
-                                            ? "text-teal-800 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/70 border border-teal-300 dark:border-teal-800"
-                                            : "text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800"
-                                        }`}
+                                              ? "text-teal-800 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/70 border border-teal-300 dark:border-teal-800"
+                                              : "text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800"
+                                          }`}
                                       >
                                         {item.matchPercentage >= 88
                                           ? "100% MATCH"
                                           : item.matchPercentage >= 68
-                                          ? "70% MATCH"
-                                          : "50% MATCH"}
+                                            ? "70% MATCH"
+                                            : "50% MATCH"}
                                       </span>
                                     )}
                                   </div>
@@ -594,11 +589,10 @@ export function ClinicalHeroSearch({
           <button
             type="button"
             onClick={() => setActiveCategory("all")}
-            className={`inline-flex items-center px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all duration-200 shadow-2xs hover:shadow-sm cursor-pointer ${
-              activeCategory === "all"
+            className={`inline-flex items-center px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all duration-200 shadow-2xs hover:shadow-sm cursor-pointer ${activeCategory === "all"
                 ? "bg-white dark:bg-[#121A16] text-[#0E3B2F] dark:text-emerald-400 border border-[#0E3B2F]/60 dark:border-emerald-600 ring-1 ring-[#0E3B2F]/30"
                 : "bg-white dark:bg-[#0D1217] text-stone-700 dark:text-stone-300 border border-stone-200/90 dark:border-stone-800 hover:border-[#0E3B2F] hover:text-[#0E3B2F] dark:hover:border-emerald-500 dark:hover:text-emerald-300"
-            }`}
+              }`}
           >
             All Research
           </button>
@@ -611,11 +605,10 @@ export function ClinicalHeroSearch({
                 key={cat.id || cat.slug}
                 type="button"
                 onClick={() => setActiveCategory(cat.slug)}
-                className={`inline-flex items-center px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all duration-200 shadow-2xs hover:shadow-sm cursor-pointer ${
-                  isActive
+                className={`inline-flex items-center px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all duration-200 shadow-2xs hover:shadow-sm cursor-pointer ${isActive
                     ? "bg-white dark:bg-[#121A16] text-[#0E3B2F] dark:text-emerald-400 border border-[#0E3B2F]/60 dark:border-emerald-600 ring-1 ring-[#0E3B2F]/30 font-semibold"
                     : "bg-white dark:bg-[#0D1217] text-stone-700 dark:text-stone-300 border border-stone-200/90 dark:border-stone-800 hover:border-[#0E3B2F] hover:text-[#0E3B2F] dark:hover:border-emerald-500 dark:hover:text-emerald-300"
-                }`}
+                  }`}
               >
                 {cat.name}
               </button>
@@ -652,11 +645,10 @@ export function ClinicalHeroSearch({
                 <Link
                   key={item.id}
                   href={`/ingredients/${item.slug}`}
-                  className={`group relative rounded-3xl p-5 flex flex-col items-center text-center transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${
-                    isDark
+                  className={`group relative rounded-3xl p-5 flex flex-col items-center text-center transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${isDark
                       ? "bg-[#1E252B] dark:bg-[#12181E] text-white shadow-lg shadow-stone-900/20 border border-stone-700/50"
                       : "bg-[#EBF3EE] dark:bg-[#101F18] text-stone-900 dark:text-stone-100 shadow-md shadow-emerald-950/5 border border-emerald-200/60 dark:border-emerald-900/40"
-                  }`}
+                    }`}
                 >
                   {/* Product Image Stage Tile */}
                   <div className="relative w-full h-40 mb-4 rounded-2xl bg-white dark:bg-stone-900/90 flex items-center justify-center p-3 shadow-xs border border-stone-200/50 dark:border-stone-800/80 overflow-hidden">
@@ -671,29 +663,26 @@ export function ClinicalHeroSearch({
 
                   {/* Product Title from Database */}
                   <h3
-                    className={`font-bold text-sm sm:text-base tracking-tight mb-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors ${
-                      isDark ? "text-white" : "text-stone-900 dark:text-stone-100"
-                    }`}
+                    className={`font-bold text-sm sm:text-base tracking-tight mb-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors ${isDark ? "text-white" : "text-stone-900 dark:text-stone-100"
+                      }`}
                   >
                     {commonName}
                   </h3>
 
                   {/* Trials / Grade Metatag */}
                   <div
-                    className={`text-xs font-semibold ${
-                      isDark ? "text-emerald-400" : "text-emerald-800 dark:text-emerald-300"
-                    }`}
+                    className={`text-xs font-semibold ${isDark ? "text-emerald-400" : "text-emerald-800 dark:text-emerald-300"
+                      }`}
                   >
                     {meta.grade} · {meta.trials}
                   </div>
 
                   {/* Category Pill from Database */}
                   <span
-                    className={`mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
-                      isDark
+                    className={`mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${isDark
                         ? "bg-stone-800/80 text-stone-300"
                         : "bg-white/80 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300"
-                    }`}
+                      }`}
                   >
                     {item.category?.name || meta.tag}
                   </span>

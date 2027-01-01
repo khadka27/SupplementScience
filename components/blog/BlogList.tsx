@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import {
   Clock,
   TrendingUp,
-  Sparkles,
+  FileSearch,
   ShieldCheck,
   AlertTriangle,
   ShieldAlert,
@@ -110,7 +110,7 @@ export default function BlogList({
     return (
       <div className="py-20 text-center">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted/30 mb-4 animate-pulse">
-          <Sparkles className="w-8 h-8 text-muted-foreground/50" />
+          <FileSearch className="w-8 h-8 text-muted-foreground/50" />
         </div>
         <h3 className="text-xl font-bold mb-2">No articles found</h3>
         <p className="text-muted-foreground max-w-xs mx-auto">
