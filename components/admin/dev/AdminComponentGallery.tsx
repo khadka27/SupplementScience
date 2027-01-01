@@ -24,7 +24,9 @@ import {
   AdminKpiCard,
   AdminPageHeader,
   AdminPanel,
+  AdminSelect,
   AdminSkeletonRows,
+  AdminSwitch,
 } from "@/components/admin/ui/AdminPrimitives";
 import { AdminPagination } from "@/components/admin/list/AdminDataList";
 import {
@@ -53,6 +55,8 @@ export function AdminComponentGallery() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [page, setPage] = useState(2);
+  const [demoStatus, setDemoStatus] = useState("draft");
+  const [demoCategory, setDemoCategory] = useState("all");
 
   const previewTheme = (theme: AdminThemeMode) => {
     setPreviewPreferences({ ...preferences, theme });
@@ -117,15 +121,16 @@ export function AdminComponentGallery() {
               ),
             )}
           </div>
-          <label className="inline-flex items-center gap-2 text-[13px] font-medium cursor-pointer ml-auto">
-            <input
-              type="checkbox"
+          <div className="inline-flex items-center gap-2.5 text-[13px] font-medium ml-auto">
+            <AdminSwitch
+              id="gal-long-labels"
               checked={longLabels}
-              onChange={(e) => setLongLabels(e.target.checked)}
-              className="h-4 w-4 accent-[var(--adm-accent)]"
+              onCheckedChange={setLongLabels}
             />
-            Long-label stress test
-          </label>
+            <label htmlFor="gal-long-labels" className="cursor-pointer">
+              Long-label stress test
+            </label>
+          </div>
         </div>
       </AdminPanel>
 
@@ -267,10 +272,17 @@ export function AdminComponentGallery() {
               </div>
             </AdminField>
             <AdminField id="gal-select" label="Status">
-              <select id="gal-select" className="adm-select">
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
+              <AdminSelect
+                id="gal-select"
+                ariaLabel="Demo status"
+                value={demoStatus}
+                onValueChange={setDemoStatus}
+                className="w-full"
+                options={[
+                  { value: "draft", label: "Draft" },
+                  { value: "published", label: "Published" },
+                ]}
+              />
             </AdminField>
           </div>
         </AdminPanel>
@@ -387,10 +399,17 @@ export function AdminComponentGallery() {
           </SheetHeader>
           <div className="mt-4 space-y-3">
             <AdminField id="sheet-demo" label="Category filter">
-              <select id="sheet-demo" className="adm-select">
-                <option>All topics</option>
-                <option>Stress &amp; Cortisol</option>
-              </select>
+              <AdminSelect
+                id="sheet-demo"
+                ariaLabel="Sheet category filter"
+                value={demoCategory}
+                onValueChange={setDemoCategory}
+                className="w-full"
+                options={[
+                  { value: "all", label: "All topics" },
+                  { value: "stress-cortisol", label: "Stress & Cortisol" },
+                ]}
+              />
             </AdminField>
           </div>
         </SheetContent>

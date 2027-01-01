@@ -23,6 +23,7 @@ import {
   AdminBadge,
   AdminConfirmDialog,
   AdminPageHeader,
+  AdminSelect,
 } from "@/components/admin/ui/AdminPrimitives";
 import {
   AdminDataList,
@@ -623,18 +624,20 @@ export function ContentListModule({ variant }: ContentListModuleProps) {
           <label htmlFor="filter-type" className="text-[12.5px] font-medium md:sr-only">
             Content Type
           </label>
-          <select
+          <AdminSelect
             id="filter-type"
+            ariaLabel="Filter by content type"
             value={typeFilter}
-            onChange={(e) => updateUrlParams({ type: e.target.value })}
-            className="adm-input px-3 text-[13.5px] cursor-pointer"
-          >
-            <option value="all">All types</option>
-            <option value="blog">Articles</option>
-            <option value="ingredient">Ingredients</option>
-            <option value="guide">Safety Guides</option>
-            <option value="review">Product Reviews</option>
-          </select>
+            onValueChange={(v) => updateUrlParams({ type: v })}
+            className="w-full md:w-[164px]"
+            options={[
+              { value: "all", label: "All types" },
+              { value: "blog", label: "Articles" },
+              { value: "ingredient", label: "Ingredients" },
+              { value: "guide", label: "Safety Guides" },
+              { value: "review", label: "Product Reviews" },
+            ]}
+          />
         </div>
       )}
 
@@ -642,19 +645,20 @@ export function ContentListModule({ variant }: ContentListModuleProps) {
         <label htmlFor="filter-category" className="text-[12.5px] font-medium md:sr-only">
           Category
         </label>
-        <select
+        <AdminSelect
           id="filter-category"
+          ariaLabel="Filter by category"
           value={categoryFilter}
-          onChange={(e) => updateUrlParams({ category: e.target.value })}
-          className="adm-input px-3 text-[13.5px] cursor-pointer max-w-full md:max-w-[190px]"
-        >
-          <option value="all">All categories</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.slug}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
+          onValueChange={(v) => updateUrlParams({ category: v })}
+          className="w-full md:w-[196px]"
+          options={[
+            { value: "all", label: "All categories" },
+            ...categories.map((cat) => ({
+              value: cat.slug,
+              label: cat.name,
+            })),
+          ]}
+        />
       </div>
     </>
   );

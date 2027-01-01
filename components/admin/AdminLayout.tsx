@@ -95,7 +95,7 @@ export function AdminShell({ children }: AdminLayoutProps) {
       <div className="hidden md:block shrink-0 h-full">
         <AdminSidebar
           collapsed={isSidebarCollapsed}
-          onToggleCollapse={toggleSidebarCollapsed}
+          onToggleCollapse={() => toggleSidebarCollapsed(isSidebarCollapsed)}
         />
       </div>
 

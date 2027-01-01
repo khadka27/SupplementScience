@@ -18,6 +18,7 @@ import {
   AdminConfirmDialog,
   AdminField,
   AdminPageHeader,
+  AdminSwitch,
 } from "@/components/admin/ui/AdminPrimitives";
 import {
   AdminDataList,
@@ -523,16 +524,19 @@ export default function CategoriesManagementPage() {
               />
             </AdminField>
 
-            <label className="flex items-start gap-2.5 cursor-pointer text-[13px]">
-              <Checkbox
-                checked={formData.isHub}
-                onCheckedChange={(v) =>
-                  setFormData((prev) => ({ ...prev, isHub: Boolean(v) }))
-                }
-                className="mt-0.5"
-              />
-              <span>
-                <strong style={{ color: "var(--adm-text)" }}>
+            <div
+              className="flex items-center justify-between gap-4 p-3 border"
+              style={{
+                borderRadius: "var(--adm-radius-ctrl)",
+                borderColor: "var(--adm-border)",
+                backgroundColor: "var(--adm-subtle)",
+              }}
+            >
+              <label htmlFor="cat-is-hub" className="cursor-pointer flex-1 min-w-0">
+                <strong
+                  className="block text-[13px]"
+                  style={{ color: "var(--adm-text)" }}
+                >
                   Serve as Root Hub Page
                 </strong>
                 <span
@@ -542,8 +546,15 @@ export default function CategoriesManagementPage() {
                   Routes to /{formData.slug || "slug"} instead of /category/
                   {formData.slug || "slug"}.
                 </span>
-              </span>
-            </label>
+              </label>
+              <AdminSwitch
+                id="cat-is-hub"
+                checked={formData.isHub}
+                onCheckedChange={(v) =>
+                  setFormData((prev) => ({ ...prev, isHub: v }))
+                }
+              />
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <AdminField id="cat-meta-title" label="Meta Title" optional>

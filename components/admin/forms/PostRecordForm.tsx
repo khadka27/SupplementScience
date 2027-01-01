@@ -38,6 +38,7 @@ import {
   AdminField,
   AdminPageHeader,
   AdminPanel,
+  AdminSelect,
 } from "@/components/admin/ui/AdminPrimitives";
 
 const calculateReadTime = (content: string): number => {
@@ -481,14 +482,22 @@ export function PostRecordForm({
             label="Status"
             helper="You can also save directly as Draft or Publish using the action bar below."
           >
-            <select
+            <AdminSelect
               id="field-status"
-              {...form.register("status")}
-              className="adm-input w-full px-3"
-            >
-              <option value="draft">Draft (private)</option>
-              <option value="published">Published (live)</option>
-            </select>
+              ariaLabel="Publishing status"
+              value={form.watch("status") || "draft"}
+              onValueChange={(v) =>
+                form.setValue("status", v as "draft" | "published", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+              className="w-full"
+              options={[
+                { value: "draft", label: "Draft (private)" },
+                { value: "published", label: "Published (live)" },
+              ]}
+            />
           </AdminField>
 
           <AdminField
@@ -498,19 +507,26 @@ export function PostRecordForm({
             optional={mode !== "review"}
             error={errors.categoryId?.message}
           >
-            <select
+            <AdminSelect
               id="field-categoryId"
-              {...form.register("categoryId")}
-              aria-invalid={Boolean(errors.categoryId)}
-              className="adm-input w-full px-3"
-            >
-              <option value="">Select category…</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Category"
+              value={form.watch("categoryId") || ""}
+              onValueChange={(v) =>
+                form.setValue("categoryId", v, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+              ariaInvalid={Boolean(errors.categoryId)}
+              className="w-full"
+              options={[
+                { value: "", label: "Select category…" },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                })),
+              ]}
+            />
           </AdminField>
 
           <div
@@ -530,48 +546,57 @@ export function PostRecordForm({
       <AdminPanel title="Authorship & Review">
         <div className="space-y-3.5">
           <AdminField id="field-authorId" label="Author" optional>
-            <select
+            <AdminSelect
               id="field-authorId"
-              {...form.register("authorId")}
-              className="adm-input w-full px-3"
-            >
-              <option value="">Default Editorial Team</option>
-              {authors.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Author"
+              value={form.watch("authorId") || ""}
+              onValueChange={(v) =>
+                form.setValue("authorId", v, { shouldDirty: true })
+              }
+              className="w-full"
+              options={[
+                { value: "", label: "Default Editorial Team" },
+                ...authors.map((a) => ({ value: a.id, label: a.name })),
+              ]}
+            />
           </AdminField>
 
           <AdminField id="field-reviewedById" label="Reviewed by" optional>
-            <select
+            <AdminSelect
               id="field-reviewedById"
-              {...form.register("reviewedById")}
-              className="adm-input w-full px-3"
-            >
-              <option value="">SupplementDecoded Research Editorial Team</option>
-              {authors.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Reviewed by"
+              value={form.watch("reviewedById") || ""}
+              onValueChange={(v) =>
+                form.setValue("reviewedById", v, { shouldDirty: true })
+              }
+              className="w-full"
+              options={[
+                {
+                  value: "",
+                  label: "SupplementDecoded Research Editorial Team",
+                },
+                ...authors.map((a) => ({ value: a.id, label: a.name })),
+              ]}
+            />
           </AdminField>
 
           <AdminField id="field-factCheckedById" label="Fact-checked by" optional>
-            <select
+            <AdminSelect
               id="field-factCheckedById"
-              {...form.register("factCheckedById")}
-              className="adm-input w-full px-3"
-            >
-              <option value="">SupplementDecoded Research Editorial Team</option>
-              {authors.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Fact-checked by"
+              value={form.watch("factCheckedById") || ""}
+              onValueChange={(v) =>
+                form.setValue("factCheckedById", v, { shouldDirty: true })
+              }
+              className="w-full"
+              options={[
+                {
+                  value: "",
+                  label: "SupplementDecoded Research Editorial Team",
+                },
+                ...authors.map((a) => ({ value: a.id, label: a.name })),
+              ]}
+            />
           </AdminField>
         </div>
       </AdminPanel>
@@ -791,17 +816,26 @@ export function PostRecordForm({
             <div className="space-y-4">
               {mode === "guide" && (
                 <AdminField id="field-guideType" label="Guide Format" required>
-                  <select
+                  <AdminSelect
                     id="field-guideType"
-                    {...form.register("guideType")}
-                    className="adm-input w-full px-3"
-                  >
-                    {GUIDE_TYPES.map((g) => (
-                      <option key={g.value} value={g.value}>
-                        {g.label}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Guide format"
+                    value={form.watch("guideType") || "safety-measures"}
+                    onValueChange={(v) =>
+                      form.setValue(
+                        "guideType",
+                        v as
+                          | "safety-measures"
+                          | "how-to-choose"
+                          | "ingredients-used",
+                        { shouldDirty: true, shouldValidate: true },
+                      )
+                    }
+                    className="w-full"
+                    options={GUIDE_TYPES.map((g) => ({
+                      value: g.value,
+                      label: g.label,
+                    }))}
+                  />
                 </AdminField>
               )}
 

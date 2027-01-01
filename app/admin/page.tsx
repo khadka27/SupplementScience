@@ -36,6 +36,7 @@ import {
   AdminKpiCard,
   AdminPageHeader,
   AdminPanel,
+  AdminSelect,
   AdminSkeletonRows,
 } from "@/components/admin/ui/AdminPrimitives";
 import type { DashboardWidgetId } from "@/lib/admin-preferences";
@@ -783,27 +784,20 @@ export default function AdminDashboardPage() {
         description="Monitor live publications, drafts needing review, and topic coverage."
         secondaryActions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative inline-flex items-center">
-              <Calendar
-                className="h-3.5 w-3.5 shrink-0 pointer-events-none absolute left-3"
-                style={{ color: "var(--adm-text-secondary)" }}
-                aria-hidden="true"
-              />
-              <label htmlFor="dashboard-range" className="sr-only">
-                Date range
-              </label>
-              <select
-                id="dashboard-range"
-                value={range}
-                onChange={(e) => setRange(e.target.value as RangeOption)}
-                className="adm-select pl-8 pr-7 h-10 text-[13px] font-medium w-auto"
-              >
-                <option value="7d">Last 7 days</option>
-                <option value="30d">Last 30 days</option>
-                <option value="90d">Last 90 days</option>
-                <option value="all">All time</option>
-              </select>
-            </div>
+            <AdminSelect
+              id="dashboard-range"
+              ariaLabel="Date range"
+              value={range}
+              onValueChange={(v) => setRange(v as RangeOption)}
+              leadingIcon={<Calendar className="h-3.5 w-3.5" />}
+              className="w-[152px]"
+              options={[
+                { value: "7d", label: "Last 7 days" },
+                { value: "30d", label: "Last 30 days" },
+                { value: "90d", label: "Last 90 days" },
+                { value: "all", label: "All time" },
+              ]}
+            />
 
             <AdminButton
               variant="outline"

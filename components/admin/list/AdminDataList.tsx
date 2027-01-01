@@ -41,6 +41,7 @@ import { useAdminPreferences } from "@/components/admin/AdminThemeProvider";
 import {
   AdminButton,
   AdminEmptyState,
+  AdminSelect,
   AdminSkeletonRows,
 } from "@/components/admin/ui/AdminPrimitives";
 import type { AdminDensity, AdminPageSize } from "@/lib/admin-preferences";
@@ -306,23 +307,30 @@ export function AdminPagination({
         </span>
 
         {onPageSizeChange && (
-          <div className="inline-flex items-center gap-1.5">
-            <label htmlFor="adm-page-size" className="text-[12.5px]">
+          <div className="inline-flex items-center gap-2 shrink-0">
+            <label
+              htmlFor="adm-page-size"
+              className="text-[12.5px] whitespace-nowrap shrink-0"
+              style={{ color: "var(--adm-text-secondary)" }}
+            >
               Rows:
             </label>
-            <select
+            <AdminSelect
               id="adm-page-size"
-              value={pageSize}
-              onChange={(e) =>
-                onPageSizeChange(Number(e.target.value) as AdminPageSize)
+              size="sm"
+              ariaLabel="Rows per page"
+              value={String(pageSize)}
+              onValueChange={(v) =>
+                onPageSizeChange(Number(v) as AdminPageSize)
               }
-              className="adm-input h-8 min-h-[32px] px-2 text-[12.5px]"
-            >
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
+              className="w-[76px]"
+              options={[
+                { value: "10", label: "10" },
+                { value: "25", label: "25" },
+                { value: "50", label: "50" },
+                { value: "100", label: "100" },
+              ]}
+            />
           </div>
         )}
       </div>

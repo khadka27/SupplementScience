@@ -6,13 +6,17 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowUpRight,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Info,
   Loader2,
   Lock,
   RefreshCw,
 } from "lucide-react";
+import * as SelectPrimitive from "@radix-ui/react-select";
+import * as SwitchPrimitive from "@radix-ui/react-switch";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -722,5 +726,198 @@ export function AdminSkeletonRows({ rows = 6 }: { rows?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/* ── 11. AdminSelect (Custom Evergreen Dropdown powered by Radix Select) ─── */
+const EMPTY_SENTINEL = "__adm_select_empty__";
+
+export interface AdminSelectOption {
+  value: string;
+  label: string;
+  group?: string;
+  disabled?: boolean;
+}
+
+export function AdminSelect({
+  id,
+  value,
+  onValueChange,
+  options,
+  placeholder = "Select…",
+  size = "md",
+  leadingIcon,
+  disabled = false,
+  ariaLabel,
+  ariaInvalid,
+  className,
+}: {
+  id?: string;
+  value: string;
+  onValueChange: (nextValue: string) => void;
+  options: AdminSelectOption[];
+  placeholder?: string;
+  size?: "sm" | "md";
+  leadingIcon?: React.ReactNode;
+  disabled?: boolean;
+  ariaLabel?: string;
+  ariaInvalid?: boolean;
+  className?: string;
+}) {
+  const encodedValue = value === "" ? EMPTY_SENTINEL : value;
+
+  const grouped = React.useMemo(() => {
+    const hasGroups = options.some((o) => Boolean(o.group));
+    if (!hasGroups) return null;
+    const map = new Map<string, AdminSelectOption[]>();
+    for (const opt of options) {
+      const key = opt.group || "Other";
+      const list = map.get(key) || [];
+      list.push(opt);
+      map.set(key, list);
+    }
+    return Array.from(map.entries());
+  }, [options]);
+
+  const handleValueChange = (next: string) => {
+    onValueChange(next === EMPTY_SENTINEL ? "" : next);
+  };
+
+  return (
+    <SelectPrimitive.Root
+      value={encodedValue}
+      onValueChange={handleValueChange}
+      disabled={disabled}
+    >
+      <SelectPrimitive.Trigger
+        id={id}
+        aria-label={ariaLabel}
+        aria-invalid={ariaInvalid}
+        className={cn(
+          "adm-select-trigger",
+          size === "sm" && "adm-select-sm",
+          className,
+        )}
+      >
+        <span className="inline-flex items-center gap-2 min-w-0 truncate">
+          {leadingIcon && (
+            <span
+              className="shrink-0 inline-flex items-center"
+              style={{ color: "var(--adm-text-secondary)" }}
+              aria-hidden="true"
+            >
+              {leadingIcon}
+            </span>
+          )}
+          <SelectPrimitive.Value placeholder={placeholder} />
+        </span>
+        <SelectPrimitive.Icon asChild>
+          <ChevronDown
+            className="h-4 w-4 shrink-0"
+            style={{ color: "var(--adm-text-secondary)" }}
+            aria-hidden="true"
+          />
+        </SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content
+          position="popper"
+          sideOffset={6}
+          align="start"
+          className="adm-select-content overflow-hidden max-h-72 min-w-[var(--radix-select-trigger-width)]"
+        >
+          <SelectPrimitive.Viewport className="p-1.5">
+            {grouped
+              ? grouped.map(([groupName, groupOpts], gIdx) => (
+                  <SelectPrimitive.Group key={groupName}>
+                    {gIdx > 0 && (
+                      <SelectPrimitive.Separator
+                        className="my-1.5 h-px"
+                        style={{ backgroundColor: "var(--adm-border)" }}
+                      />
+                    )}
+                    <SelectPrimitive.Label
+                      className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider"
+                      style={{ color: "var(--adm-text-secondary)" }}
+                    >
+                      {groupName}
+                    </SelectPrimitive.Label>
+                    {groupOpts.map((opt) => (
+                      <SelectPrimitive.Item
+                        key={`${groupName}-${opt.value}`}
+                        value={opt.value === "" ? EMPTY_SENTINEL : opt.value}
+                        disabled={opt.disabled}
+                        className="adm-select-item"
+                      >
+                        <span
+                          className="absolute left-2.5 flex h-3.5 w-3.5 items-center justify-center"
+                          style={{ color: "var(--adm-accent)" }}
+                        >
+                          <SelectPrimitive.ItemIndicator>
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                          </SelectPrimitive.ItemIndicator>
+                        </span>
+                        <SelectPrimitive.ItemText>
+                          {opt.label}
+                        </SelectPrimitive.ItemText>
+                      </SelectPrimitive.Item>
+                    ))}
+                  </SelectPrimitive.Group>
+                ))
+              : options.map((opt) => (
+                  <SelectPrimitive.Item
+                    key={opt.value === "" ? EMPTY_SENTINEL : opt.value}
+                    value={opt.value === "" ? EMPTY_SENTINEL : opt.value}
+                    disabled={opt.disabled}
+                    className="adm-select-item"
+                  >
+                    <span
+                      className="absolute left-2.5 flex h-3.5 w-3.5 items-center justify-center"
+                      style={{ color: "var(--adm-accent)" }}
+                    >
+                      <SelectPrimitive.ItemIndicator>
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                      </SelectPrimitive.ItemIndicator>
+                    </span>
+                    <SelectPrimitive.ItemText>
+                      {opt.label}
+                    </SelectPrimitive.ItemText>
+                  </SelectPrimitive.Item>
+                ))}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+}
+
+/* ── 12. AdminSwitch (Crisp Evergreen Toggle Switch) ─────────────────────── */
+export function AdminSwitch({
+  id,
+  checked,
+  onCheckedChange,
+  disabled = false,
+  ariaLabel,
+  className,
+}: {
+  id?: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  return (
+    <SwitchPrimitive.Root
+      id={id}
+      checked={checked}
+      onCheckedChange={onCheckedChange}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      className={cn(className)}
+    >
+      <SwitchPrimitive.Thumb />
+    </SwitchPrimitive.Root>
   );
 }

@@ -35,6 +35,7 @@ import {
   AdminEmptyState,
   AdminField,
   AdminPanel,
+  AdminSelect,
   AdminSkeletonRows,
 } from "@/components/admin/ui/AdminPrimitives";
 
@@ -282,20 +283,22 @@ export function ServiceTokenManager() {
             </AdminField>
 
             <AdminField id="expiresIn" label="Expiration">
-              <select
+              <AdminSelect
                 id="expiresIn"
+                ariaLabel="Token expiration"
                 value={expiresIn}
-                onChange={(e) => setExpiresIn(e.target.value)}
+                onValueChange={setExpiresIn}
                 disabled={isGenerating}
-                className="adm-select"
-              >
-                <option value="7d">7 Days (Short-lived)</option>
-                <option value="30d">30 Days (Recommended)</option>
-                <option value="90d">90 Days (Quarterly)</option>
-                <option value="1y">1 Year (Long-lived)</option>
-                <option value="never">Never (No Expiration)</option>
-                <option value="custom">Custom Date…</option>
-              </select>
+                className="w-full"
+                options={[
+                  { value: "7d", label: "7 Days (Short-lived)" },
+                  { value: "30d", label: "30 Days (Recommended)" },
+                  { value: "90d", label: "90 Days (Quarterly)" },
+                  { value: "1y", label: "1 Year (Long-lived)" },
+                  { value: "never", label: "Never (No Expiration)" },
+                  { value: "custom", label: "Custom Date…" },
+                ]}
+              />
             </AdminField>
           </div>
 

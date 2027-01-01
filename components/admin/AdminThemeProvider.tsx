@@ -38,7 +38,7 @@ interface AdminThemeContextValue {
     moduleKey: string,
     patch: ModuleTablePreference,
   ) => void;
-  toggleSidebarCollapsed: () => void;
+  toggleSidebarCollapsed: (currentlyCollapsed?: boolean) => void;
 }
 
 const AdminThemeContext = createContext<AdminThemeContextValue | null>(null);
@@ -163,6 +163,9 @@ export function AdminThemeProvider({
         ok = saveStoredAdminPreferences(safe, userScopeId);
         return safe;
       });
+      setPreviewPreferencesState((prev) =>
+        prev ? { ...prev, ...partial } : prev,
+      );
       return ok;
     },
     [userScopeId],
@@ -204,19 +207,32 @@ export function AdminThemeProvider({
     [userScopeId],
   );
 
-  const toggleSidebarCollapsed = useCallback(() => {
-    setSavedPreferences((prev) => {
-      const nextMode =
-        prev.sidebarMode === "collapsed" ? "expanded" : "collapsed";
-      const safe = resolveAdminPreferences(
-        { ...prev, sidebarMode: nextMode },
-        null,
-        WORKSPACE_POLICY,
+  const toggleSidebarCollapsed = useCallback(
+    (currentlyCollapsed?: boolean) => {
+      let nextMode: "expanded" | "collapsed" = "collapsed";
+      setSavedPreferences((prev) => {
+        nextMode =
+          currentlyCollapsed !== undefined
+            ? currentlyCollapsed
+              ? "expanded"
+              : "collapsed"
+            : prev.sidebarMode === "collapsed"
+              ? "expanded"
+              : "collapsed";
+        const safe = resolveAdminPreferences(
+          { ...prev, sidebarMode: nextMode },
+          null,
+          WORKSPACE_POLICY,
+        );
+        saveStoredAdminPreferences(safe, userScopeId);
+        return safe;
+      });
+      setPreviewPreferencesState((prev) =>
+        prev ? { ...prev, sidebarMode: nextMode } : prev,
       );
-      saveStoredAdminPreferences(safe, userScopeId);
-      return safe;
-    });
-  }, [userScopeId]);
+    },
+    [userScopeId],
+  );
 
   const value = useMemo<AdminThemeContextValue>(
     () => ({

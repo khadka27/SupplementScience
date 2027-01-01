@@ -51,6 +51,8 @@ import {
   AdminBadge,
   AdminButton,
   AdminPanel,
+  AdminSelect,
+  AdminSwitch,
 } from "@/components/admin/ui/AdminPrimitives";
 
 interface DiffItem {
@@ -1172,16 +1174,11 @@ export function AppearanceCustomizer() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label className="flex items-start gap-3 p-3 border rounded-[var(--adm-radius-ctrl)] cursor-pointer"
+                <div
+                  className="flex items-center justify-between gap-3 p-3.5 border rounded-[var(--adm-radius-ctrl)]"
                   style={{ borderColor: "var(--adm-border)" }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={draft.tableStriped}
-                    onChange={(e) => updateDraft("tableStriped", e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded accent-[var(--adm-accent)]"
-                  />
-                  <span>
+                  <label htmlFor="pref-table-striped" className="cursor-pointer flex-1 min-w-0">
                     <span className="block text-[13.5px] font-semibold">
                       Alternating row tint
                     </span>
@@ -1191,21 +1188,21 @@ export function AppearanceCustomizer() {
                     >
                       Subtle zebra shading across wide tables
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  <AdminSwitch
+                    id="pref-table-striped"
+                    checked={draft.tableStriped}
+                    onCheckedChange={(checked) =>
+                      updateDraft("tableStriped", checked)
+                    }
+                  />
+                </div>
 
-                <label className="flex items-start gap-3 p-3 border rounded-[var(--adm-radius-ctrl)] cursor-pointer"
+                <div
+                  className="flex items-center justify-between gap-3 p-3.5 border rounded-[var(--adm-radius-ctrl)]"
                   style={{ borderColor: "var(--adm-border)" }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={draft.tableStickyHeader}
-                    onChange={(e) =>
-                      updateDraft("tableStickyHeader", e.target.checked)
-                    }
-                    className="mt-1 h-4 w-4 rounded accent-[var(--adm-accent)]"
-                  />
-                  <span>
+                  <label htmlFor="pref-table-sticky" className="cursor-pointer flex-1 min-w-0">
                     <span className="block text-[13.5px] font-semibold">
                       Sticky table headers
                     </span>
@@ -1215,35 +1212,44 @@ export function AppearanceCustomizer() {
                     >
                       Keep column labels visible while scrolling long lists
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  <AdminSwitch
+                    id="pref-table-sticky"
+                    checked={draft.tableStickyHeader}
+                    onCheckedChange={(checked) =>
+                      updateDraft("tableStickyHeader", checked)
+                    }
+                  />
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                 <div className="flex items-center gap-3">
                   <label
                     htmlFor="default-table-page-size"
-                    className="text-[13px] font-semibold"
+                    className="text-[13px] font-semibold whitespace-nowrap"
                     style={{ color: "var(--adm-text)" }}
                   >
                     Default page size
                   </label>
-                  <select
+                  <AdminSelect
                     id="default-table-page-size"
-                    value={draft.tablePageSize}
-                    onChange={(e) =>
+                    ariaLabel="Default table page size"
+                    value={String(draft.tablePageSize)}
+                    onValueChange={(v) =>
                       updateDraft(
                         "tablePageSize",
-                        Number(e.target.value) as AdminPageSize,
+                        Number(v) as AdminPageSize,
                       )
                     }
-                    className="adm-select w-32"
-                  >
-                    <option value={10}>10 rows</option>
-                    <option value={25}>25 rows</option>
-                    <option value={50}>50 rows</option>
-                    <option value={100}>100 rows</option>
-                  </select>
+                    className="w-[126px]"
+                    options={[
+                      { value: "10", label: "10 rows" },
+                      { value: "25", label: "25 rows" },
+                      { value: "50", label: "50 rows" },
+                      { value: "100", label: "100 rows" },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex items-center gap-2.5">
@@ -1317,14 +1323,17 @@ export function AppearanceCustomizer() {
                           : "var(--adm-subtle)",
                       }}
                     >
-                      <label className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer">
-                        <input
-                          type="checkbox"
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <AdminSwitch
+                          id={`widget-toggle-${widget.id}`}
                           checked={widget.visible}
-                          onChange={() => toggleWidget(widget.id)}
-                          className="mt-1 h-4 w-4 rounded accent-[var(--adm-accent)]"
+                          onCheckedChange={() => toggleWidget(widget.id)}
+                          ariaLabel={`Toggle ${meta.label} widget`}
                         />
-                        <span className="min-w-0">
+                        <label
+                          htmlFor={`widget-toggle-${widget.id}`}
+                          className="min-w-0 cursor-pointer flex-1"
+                        >
                           <span
                             className="block text-[13.5px] font-semibold"
                             style={{ color: "var(--adm-text)" }}
@@ -1337,8 +1346,8 @@ export function AppearanceCustomizer() {
                           >
                             {meta.description}
                           </span>
-                        </span>
-                      </label>
+                        </label>
+                      </div>
 
                       <div className="flex items-center gap-1 shrink-0">
                         <AdminButton

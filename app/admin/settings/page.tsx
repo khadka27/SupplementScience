@@ -20,6 +20,7 @@ import {
   AdminField,
   AdminPageHeader,
   AdminPanel,
+  AdminSelect,
   AdminSkeletonRows,
 } from "@/components/admin/ui/AdminPrimitives";
 
@@ -255,22 +256,20 @@ function SettingsPageContent() {
         >
           Settings section
         </label>
-        <select
+        <AdminSelect
           id="settings-section-select"
+          ariaLabel="Settings section"
           value={activeSection}
-          onChange={(e) => selectSection(e.target.value as SettingsSection)}
-          className="adm-select w-full"
-        >
-          {NAV_GROUPS.map((group) => (
-            <optgroup key={group.heading} label={group.heading}>
-              {group.items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label} ({item.scope})
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          onValueChange={(v) => selectSection(v as SettingsSection)}
+          className="w-full"
+          options={NAV_GROUPS.flatMap((group) =>
+            group.items.map((item) => ({
+              value: item.id,
+              label: `${item.label} (${item.scope})`,
+              group: group.heading,
+            })),
+          )}
+        />
       </div>
 
       {/* Desktop Grouped Settings Index + Section Content */}
