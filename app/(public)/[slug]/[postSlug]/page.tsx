@@ -9,6 +9,10 @@ import {
 } from "@/lib/schema";
 import { getRelatedPosts } from "@/lib/related-posts";
 import { normalizeSlug } from "@/lib/utils";
+import {
+  processIngredientContent,
+  usesEditorialArticleLayout,
+} from "@/lib/ingredient-content";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 10;
@@ -216,6 +220,20 @@ export default async function CategorizedPostPage({ params }: Props) {
   );
 
   const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 6);
+  const useEditorial = usesEditorialArticleLayout(post);
+  const processedIngredient = useEditorial
+    ? processIngredientContent(post.content)
+    : undefined;
+  const renderedPost = useEditorial
+    ? {
+        ...post,
+        content: "",
+        factCheckedBy:
+          post.factCheckedBy || "SupplementDecoded Research Editorial Team",
+        reviewedBy:
+          post.reviewedBy || "SupplementDecoded Research Editorial Team",
+      }
+    : post;
 
   return (
     <>
@@ -234,8 +252,9 @@ export default async function CategorizedPostPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
       <BlogPostContent
-        post={post as any}
+        post={renderedPost as any}
         relatedPosts={relatedPosts as any}
+        processedIngredient={processedIngredient}
         prevPost={null}
         nextPost={null}
       />

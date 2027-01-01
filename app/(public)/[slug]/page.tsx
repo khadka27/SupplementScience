@@ -15,6 +15,10 @@ import {
 import { normalizeSlug } from "@/lib/utils";
 import PaginationControls from "@/components/PaginationControls";
 import { getRelatedPosts } from "@/lib/related-posts";
+import {
+  processIngredientContent,
+  usesEditorialArticleLayout,
+} from "@/lib/ingredient-content";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 10;
@@ -387,6 +391,21 @@ export default async function GenericSlugPage({ params, searchParams }: Props) {
       baseUrl,
     );
 
+    const useEditorial = usesEditorialArticleLayout(post);
+    const processedIngredient = useEditorial
+      ? processIngredientContent(post.content)
+      : undefined;
+    const renderedPost = useEditorial
+      ? {
+          ...post,
+          content: "",
+          factCheckedBy:
+            post.factCheckedBy || "SupplementDecoded Research Editorial Team",
+          reviewedBy:
+            post.reviewedBy || "SupplementDecoded Research Editorial Team",
+        }
+      : post;
+
     return (
       <>
         <script
@@ -404,8 +423,9 @@ export default async function GenericSlugPage({ params, searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
         />
         <BlogPostContent
-          post={post as any}
+          post={renderedPost as any}
           relatedPosts={await getRelatedPosts(post.id, post.categoryId, post.postType, 6) as any}
+          processedIngredient={processedIngredient}
           prevPost={null}
           nextPost={null}
         />
@@ -458,12 +478,33 @@ export default async function GenericSlugPage({ params, searchParams }: Props) {
             }}
           />
 
-          <BlogPostContent
-            post={mainArticle as any}
-            relatedPosts={posts as any}
-            prevPost={null}
-            nextPost={null}
-          />
+          {(() => {
+            const useMainEditorial = usesEditorialArticleLayout(mainArticle);
+            const mainProcessed = useMainEditorial
+              ? processIngredientContent(mainArticle.content)
+              : undefined;
+            const renderedMain = useMainEditorial
+              ? {
+                  ...mainArticle,
+                  content: "",
+                  factCheckedBy:
+                    mainArticle.factCheckedBy ||
+                    "SupplementDecoded Research Editorial Team",
+                  reviewedBy:
+                    mainArticle.reviewedBy ||
+                    "SupplementDecoded Research Editorial Team",
+                }
+              : mainArticle;
+            return (
+              <BlogPostContent
+                post={renderedMain as any}
+                relatedPosts={posts as any}
+                processedIngredient={mainProcessed}
+                prevPost={null}
+                nextPost={null}
+              />
+            );
+          })()}
 
           {/* Related Articles in this category (if any left) */}
           {posts.length > 0 && (

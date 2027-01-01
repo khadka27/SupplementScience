@@ -9,6 +9,7 @@ import {
   generateEditorialTeamSchema,
 } from "@/lib/schema";
 import { getRelatedPosts } from "@/lib/related-posts";
+import { processIngredientContent } from "@/lib/ingredient-content";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 10;
@@ -230,11 +231,13 @@ export default async function IngredientPage({ params }: Props) {
 
   const enrichedPost = {
     ...post,
+    content: "", // Body is already server-normalized in processedIngredient; avoids duplicate RSC payload & leaked preview URLs
     factCheckedBy: post.factCheckedBy || "SupplementDecoded Research Editorial Team",
     reviewedBy: post.reviewedBy || "SupplementDecoded Research Editorial Team",
   };
 
   const relatedPosts = await getRelatedPosts(post.id, post.categoryId, post.postType, 6);
+  const processedIngredient = processIngredientContent(post.content);
 
   return (
     <>
@@ -256,6 +259,7 @@ export default async function IngredientPage({ params }: Props) {
       <BlogPostContent
         post={enrichedPost as any}
         relatedPosts={relatedPosts as any}
+        processedIngredient={processedIngredient}
         prevPost={null}
         nextPost={null}
       />

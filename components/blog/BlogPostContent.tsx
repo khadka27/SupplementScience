@@ -7,6 +7,11 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { prepareContent } from "@/lib/content-processor";
 import {
+  processIngredientContent,
+  usesEditorialArticleLayout,
+  type ProcessedIngredientContent,
+} from "@/lib/ingredient-content";
+import {
   List,
   Clock,
   Calendar,
@@ -22,6 +27,8 @@ import {
   Microscope,
   Info,
   AlertTriangle,
+  ShieldAlert,
+  Stethoscope,
   CheckCircle2,
   XCircle,
   ShieldCheck,
@@ -34,6 +41,8 @@ import {
 import { Post, Source } from "@/lib/types";
 import AuthorBox from "./AuthorBox";
 import RelatedPosts from "./RelatedPosts";
+import { IngredientHero } from "@/components/ingredients/IngredientHero";
+import { IngredientToc } from "@/components/ingredients/IngredientToc";
 import Breadcrumbs from "./Breadcrumbs";
 import TableOfContents from "./TableOfContents";
 import ShareButtons from "./ShareButtons";
@@ -57,6 +66,7 @@ interface AdjacentPost {
 interface BlogPostContentProps {
   post: Post;
   relatedPosts?: Post[];
+  processedIngredient?: ProcessedIngredientContent;
   prevPost?: AdjacentPost | null;
   nextPost?: AdjacentPost | null;
 }
@@ -64,18 +74,59 @@ interface BlogPostContentProps {
 export default function BlogPostContent({
   post,
   relatedPosts,
+  processedIngredient,
   prevPost,
   nextPost,
 }: BlogPostContentProps) {
+  const isEditorialLayout = usesEditorialArticleLayout(post);
+  const isIngredient = isEditorialLayout;
+  const isIngredientRoute =
+    post.postType === "ingredient" || post.category?.slug === "ingredients";
+  const isArthritisRoute =
+    post.postType?.toLowerCase() === "arthritis" ||
+    post.category?.slug?.toLowerCase() === "arthritis";
   const [activeId, setActiveId] = useState<string>("");
   const [showStickyHeader, setShowStickyHeader] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [currentArticleUrl, setCurrentArticleUrl] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const stickyHeaderRef = useRef<HTMLDivElement>(null);
   const articleContentRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
+  // Ensure only one header layer is active in keyboard tab order at a time
+  useEffect(() => {
+    const banner = document.querySelector<HTMLElement>('header[role="banner"]');
+    const strip = document.querySelector<HTMLElement>(".sd-top-announcement");
+    const stickyBar = stickyHeaderRef.current;
+
+    if (stickyBar) {
+      stickyBar.inert = !showStickyHeader;
+    }
+    if (banner) {
+      banner.inert = showStickyHeader;
+    }
+    if (strip) {
+      strip.inert = showStickyHeader;
+    }
+
+    return () => {
+      if (banner) banner.inert = false;
+      if (strip) strip.inert = false;
+    };
+  }, [showStickyHeader]);
+
   const { processedContent, tocHeadings, faqSchema } = useMemo(() => {
+    if (isIngredient) {
+      const normalized =
+        processedIngredient || processIngredientContent(post.content);
+      return {
+        processedContent: normalized.html,
+        tocHeadings: normalized.tocHeadings,
+        faqSchema: normalized.faqSchema,
+      };
+    }
+
     const rawHtml = DOMPurify.sanitize(prepareContent(post.content));
     const headings: { id: string; text: string; level: number }[] = [];
     let headingIdx = 0;
@@ -169,7 +220,7 @@ export default function BlogPostContent({
         : null;
 
     return { processedContent: withIds, tocHeadings: headings, faqSchema: schema };
-  }, [post.content]);
+  }, [post.content, isIngredient, processedIngredient]);
 
   const displayExcerpt = useMemo(() => {
     if (!post.excerpt) return null;
@@ -312,10 +363,69 @@ export default function BlogPostContent({
     };
   }, [post.slug]);
 
+  const editorialTocHeadings = useMemo(() => {
+    if (!isEditorialLayout) return tocHeadings;
+
+    const hasStructuredSources = Boolean(post.sources && post.sources.length > 0);
+    if (tocHeadings.length > 0) {
+      const hasSourcesInToc = tocHeadings.some((h) =>
+        /^(sources|references)$/i.test(h.text.trim()),
+      );
+      if (hasStructuredSources && !hasSourcesInToc) {
+        return [
+          ...tocHeadings,
+          { id: "ingredient-sources-heading", text: "Sources", level: 2 },
+        ];
+      }
+      return tocHeadings;
+    }
+
+    // For arthritis articles without authored H2/H3 headings, link to the real rendered sections
+    if (!isArthritisRoute) return tocHeadings;
+
+    const items: { id: string; text: string; level: number }[] = [];
+    if (post.excerpt && post.excerpt.trim().length > 0) {
+      items.push({ id: "key-takeaways", text: "Key Takeaways", level: 2 });
+    }
+    items.push({ id: "medical-guidance", text: "Medical Guidance", level: 2 });
+    if (processedContent && processedContent.trim().length > 0) {
+      items.push({
+        id: "article-content",
+        text: /<table[\s>]/i.test(processedContent)
+          ? "Comparison Overview"
+          : "Article Overview",
+        level: 2,
+      });
+    }
+    if (hasStructuredSources) {
+      items.push({
+        id: "ingredient-sources-heading",
+        text: "Sources",
+        level: 2,
+      });
+    }
+    if (relatedPosts && relatedPosts.length > 0) {
+      items.push({
+        id: "recommended-reading",
+        text: "Recommended Reading",
+        level: 2,
+      });
+    }
+    return items;
+  }, [
+    isEditorialLayout,
+    isArthritisRoute,
+    tocHeadings,
+    post.excerpt,
+    post.sources,
+    processedContent,
+    relatedPosts,
+  ]);
+
   const summaryLinks = getSummaryLinks(currentArticleUrl || getPostHref(post));
 
   const categoryUrl =
-    post.postType === "ingredient" || post.category?.slug === "ingredients"
+    isIngredientRoute
       ? "/ingredients"
       : post.postType === "guide"
         ? "/guides"
@@ -324,7 +434,7 @@ export default function BlogPostContent({
           : null;
 
   const categoryName =
-    post.postType === "ingredient" || post.category?.slug === "ingredients"
+    isIngredientRoute
       ? "Ingredients"
       : post.postType === "guide"
         ? "Guides"
@@ -340,22 +450,49 @@ export default function BlogPostContent({
 
   return (
     <div
-      className="min-h-screen bg-[#FAFAF8] dark:bg-[#070A0E] text-slate-900 dark:text-stone-100 relative pb-24 font-sans selection:bg-primary/20 selection:text-primary transition-colors"
+      className={cn(
+        "min-h-screen relative pb-24 font-sans selection:bg-primary/20 selection:text-primary transition-colors",
+        isEditorialLayout
+          ? "bg-[#F6F7F2] dark:bg-[#0C1713] text-[#142F27] dark:text-[#EFF9F3]"
+          : "bg-[#FAFAF8] dark:bg-[#070A0E] text-slate-900 dark:text-stone-100",
+      )}
     >
-      {/* Scroll Progress Bar & Sticky Header */}
+      {/* Scroll Progress Bar & Sticky Header (exact 80px height covers Navbar cleanly so only 1 layer is visible) */}
       <div
+        ref={stickyHeaderRef}
+        aria-hidden={!showStickyHeader}
         className={cn(
-          "fixed top-0 left-0 w-full z-50 bg-white/90 dark:bg-[#070B0F]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-all duration-300 transform",
-          showStickyHeader ? "translate-y-0" : "-translate-y-full",
+          "fixed top-0 left-0 w-full z-[60] backdrop-blur-md border-b transition-transform duration-200 motion-reduce:transition-none transform",
+          isIngredient
+            ? "bg-[#FCFCF8]/98 dark:bg-[#0D1A15]/98 border-[#DCE5DC] dark:border-[#30483E]"
+            : "bg-white/95 dark:bg-[#070B0F]/95 border-slate-200 dark:border-slate-800",
+          showStickyHeader ? "translate-y-0" : "-translate-y-full pointer-events-none",
         )}
       >
-        <div className="container mx-auto max-w-7xl px-4 h-16 flex items-center justify-between">
-          <h2 className="font-bold text-lg truncate max-w-2xl text-slate-900 dark:text-slate-100">
-            {post.title}
-          </h2>
-          <div className="flex items-center gap-4">
+        <div className="container mx-auto max-w-7xl px-4 h-[80px] flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p
+              title={post.title}
+              className={cn(
+                "font-bold text-sm sm:text-base md:text-lg truncate m-0",
+                isIngredient
+                  ? "text-[#102E25] dark:text-[#F0F8F3]"
+                  : "text-slate-900 dark:text-slate-100",
+              )}
+            >
+              {post.title}
+            </p>
+          </div>
+          <div className="flex items-center gap-4 shrink-0">
             {post.author && (
-              <div className="hidden md:flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <div
+                className={cn(
+                  "hidden md:flex items-center gap-2 text-sm whitespace-nowrap",
+                  isIngredient
+                    ? "text-[#52685E] dark:text-[#B3CABE]"
+                    : "text-slate-600 dark:text-slate-300",
+                )}
+              >
                 <span>{post.author.name}</span>
               </div>
             )}
@@ -367,22 +504,53 @@ export default function BlogPostContent({
             />
           </div>
         </div>
-        <div className="absolute bottom-0 left-0 w-full h-0.5 bg-slate-200 dark:bg-slate-800">
+        <div
+          className={cn(
+            "absolute bottom-0 left-0 w-full h-[3px]",
+            isIngredient
+              ? "bg-[#DCE5DC]/70 dark:bg-[#30483E]/70"
+              : "bg-slate-200 dark:bg-slate-800",
+          )}
+        >
           <div
             ref={progressBarRef}
-            className="h-full bg-emerald-600 dark:bg-emerald-500 transition-[width] duration-75 ease-out"
+            className={cn(
+              "h-full transition-[width] duration-75 ease-out",
+              isIngredient
+                ? "bg-[#106249] dark:bg-[#88E3B9]"
+                : "bg-emerald-600 dark:bg-emerald-500",
+            )}
             style={{ width: "0%" }}
           />
         </div>
       </div>
 
-      <div className="w-full max-w-[1400px] mx-auto px-0 sm:px-4 lg:px-6 py-2 sm:py-8">
+      <div
+        className={cn(
+          "w-full max-w-[1400px] mx-auto px-0 sm:px-4 lg:px-6 pb-8",
+          isIngredient ? "pt-[92px] sm:pt-[96px]" : "py-2 sm:py-8",
+        )}
+      >
         {/* Top Navigation */}
-        <div className="flex items-center justify-between mb-3 sm:mb-8 animate-in fade-in slide-in-from-top-4 duration-700 max-w-7xl mx-auto px-3 sm:px-4">
+        <div
+          className={cn(
+            "flex items-center justify-between mb-3 sm:mb-6 animate-in fade-in slide-in-from-top-4 duration-700 mx-auto px-3 sm:px-0",
+            isIngredient ? "max-w-[1360px]" : "max-w-7xl sm:px-4 sm:mb-8",
+          )}
+        >
           <Breadcrumbs items={breadcrumbItems} />
         </div>
 
         {/* Hero Section */}
+        {isEditorialLayout ? (
+          <IngredientHero
+            post={post}
+            summaryLinks={summaryLinks}
+            titleRef={titleRef}
+            imgError={imgError}
+            onImgError={() => setImgError(true)}
+          />
+        ) : (
         <header className="mb-4 sm:mb-10 lg:mb-16 max-w-7xl mx-auto bg-white dark:bg-[#0D1217] border-y sm:border border-slate-200/90 dark:border-slate-800 rounded-none sm:rounded-[2rem] shadow-none sm:shadow-xs overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
             {/* Left Content Column */}
@@ -582,104 +750,337 @@ export default function BlogPostContent({
             )}
           </div>
         </header>
+        )}
 
         {/* Main Grid Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 max-w-7xl mx-auto px-0 sm:px-4 lg:px-6 mt-2 sm:mt-10">
+        <div
+          className={cn(
+            isIngredient
+              ? editorialTocHeadings.length > 0
+                ? "grid grid-cols-1 xl:grid-cols-[296px_minmax(0,1fr)] gap-6 xl:gap-10 max-w-[1360px] mx-auto px-0 sm:px-4 lg:px-6 mt-2 sm:mt-8"
+                : "grid grid-cols-1 max-w-[1360px] mx-auto px-0 sm:px-4 lg:px-6 mt-2 sm:mt-8"
+              : "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 max-w-7xl mx-auto px-0 sm:px-4 lg:px-6 mt-2 sm:mt-10",
+          )}
+        >
           {/* LEFT SIDEBAR: Table of Contents */}
-          <aside className="hidden lg:block lg:col-span-3 relative">
-            <div className="sticky top-24">
-              <div className="bg-white dark:bg-[#0D1217] border border-slate-200/90 dark:border-slate-800 p-5 rounded-2xl shadow-sm max-h-[calc(100vh-7rem)] flex flex-col">
-                <div className="flex items-center gap-2 font-black text-xs text-slate-900 dark:text-slate-100 mb-4 uppercase tracking-widest shrink-0 border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <List className="w-3.5 h-3.5 text-primary" />
-                  <span>Contents</span>
-                </div>
-                <div className="overflow-y-auto overflow-x-hidden pr-1 scrollbar-thin scrollbar-thumb-primary/30 scrollbar-track-transparent">
-                  <TableOfContents initialHeadings={tocHeadings} />
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* MAIN CONTENT Area */}
-          <main className="lg:col-span-9 min-w-0 w-full">
-            <article className="w-full max-w-4xl mx-auto bg-white dark:bg-[#0D1217] border-y sm:border border-slate-200/90 dark:border-slate-800 rounded-none sm:rounded-[2.5rem] shadow-none sm:shadow-lg shadow-black/5 overflow-hidden transition-colors duration-200">
-              <div className="px-3.5 sm:px-8 md:px-14 lg:px-18 py-5 sm:py-10 md:py-16">
-                {/* Mobile Collapsible TOC */}
-                <div className="lg:hidden mb-6 sm:mb-10 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3 sm:p-5 rounded-xl sm:rounded-2xl">
-                  <details className="group [&_summary::-webkit-details-marker]:hidden">
-                    <summary className="flex items-center justify-between cursor-pointer list-none select-none py-0.5">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-primary/10 rounded-lg text-primary">
-                          <List className="w-4 h-4" />
-                        </div>
-                        <span className="font-bold text-sm text-slate-900 dark:text-white">
-                          Table of Contents
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 text-xs font-semibold text-primary px-2.5 py-1 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
-                        <span className="group-open:hidden">Show Chapters</span>
-                        <span className="hidden group-open:inline">Hide Chapters</span>
-                        <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-open:rotate-90" />
-                      </div>
-                    </summary>
-                    <div className="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800 max-h-[50vh] overflow-y-auto pr-1 scrollbar-thin">
+          {(!isIngredient || editorialTocHeadings.length > 0) && (
+            <aside
+              className={cn(
+                "relative min-w-0",
+                isIngredient ? "hidden xl:block" : "hidden lg:block lg:col-span-3",
+              )}
+            >
+              {isIngredient ? (
+                <IngredientToc headings={editorialTocHeadings} variant="sidebar" />
+              ) : (
+                <div className="sticky top-24">
+                  <div className="bg-white dark:bg-[#0D1217] border border-slate-200/90 dark:border-slate-800 p-5 rounded-2xl shadow-sm max-h-[calc(100vh-7rem)] flex flex-col">
+                    <div className="flex items-center gap-2 font-black text-xs text-slate-900 dark:text-slate-100 mb-4 uppercase tracking-widest shrink-0 border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <List className="w-3.5 h-3.5 text-primary" />
+                      <span>Contents</span>
+                    </div>
+                    <div className="overflow-y-auto overflow-x-hidden pr-1 scrollbar-thin scrollbar-thumb-primary/30 scrollbar-track-transparent">
                       <TableOfContents initialHeadings={tocHeadings} />
                     </div>
-                  </details>
-                </div>
-
-                {/* Key Takeaways Box — 3-5 quick bullets readable in 30 seconds */}
-                {post.excerpt && (
-                  <TakeawayBox
-                    items={
-                      post.excerpt
-                        .split(/(?<=[.?!])\s+/)
-                        .map((s) => s.trim())
-                        .filter((s) => s.length > 10).length > 0
-                        ? post.excerpt
-                          .split(/(?<=[.?!])\s+/)
-                          .map((s) => s.trim())
-                          .filter((s) => s.length > 10)
-                        : [post.excerpt]
-                    }
-                  />
-                )}
-
-                {/* Doctor / Pharmacist Consultation Callout */}
-                <DoctorCallout />
-
-                {/* Medical Disclaimer */}
-                <div className="mb-6 sm:mb-12 bg-amber-50/60 dark:bg-amber-950/20 border-l-4 border-amber-500 rounded-r-xl sm:rounded-r-2xl p-3.5 sm:p-5 shadow-2xs flex gap-3 sm:gap-4 items-start">
-                  <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-400 uppercase tracking-wider mb-1.5 whitespace-nowrap">
-                      Medical Disclaimer
-                    </h4>
-                    <p className="text-xs sm:text-sm text-amber-900/80 dark:text-amber-200/70 leading-relaxed italic">
-                      This article is for informational purposes only and does
-                      not constitute medical advice. Always consult with a
-                      qualified healthcare professional before starting any new
-                      supplement regimen.
-                    </p>
-                    <p className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/70 leading-relaxed mt-2 sm:mt-2.5">
-                      Read our{" "}
-                      <Link
-                        href="/medical-expert-review"
-                        className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
-                      >
-                        Medical / Expert Review Policy
-                      </Link>{" "}
-                      and{" "}
-                      <Link
-                        href="/medical-disclaimer"
-                        className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
-                      >
-                        Medical Disclaimer
-                      </Link>{" "}
-                      for details.
-                    </p>
                   </div>
                 </div>
+              )}
+            </aside>
+          )}
+
+          {/* MAIN CONTENT Area */}
+          <main className={cn("min-w-0 w-full", !isIngredient && "lg:col-span-9")}>
+            <article
+              className={cn(
+                "w-full max-w-4xl mx-auto overflow-hidden transition-colors duration-200",
+                isIngredient
+                  ? "sd-article bg-[#FFFEFA] dark:bg-[#14231E] border border-[#DCE5DC] dark:border-[#314A40] rounded-2xl sm:rounded-3xl"
+                  : "bg-white dark:bg-[#0D1217] border-y sm:border border-slate-200/90 dark:border-slate-800 rounded-none sm:rounded-[2.5rem] shadow-none sm:shadow-lg shadow-black/5 [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24",
+              )}
+            >
+              <div
+                className={cn(
+                  isIngredient
+                    ? "px-4 sm:px-8 md:px-10 py-6 sm:py-9 md:py-11"
+                    : "px-3.5 sm:px-8 md:px-14 lg:px-18 py-5 sm:py-10 md:py-16",
+                )}
+              >
+                {/* Mobile Collapsible TOC */}
+                {isEditorialLayout ? (
+                  <IngredientToc headings={editorialTocHeadings} variant="mobile" />
+                ) : (
+                  <div className="lg:hidden mb-6 sm:mb-10 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3 sm:p-5 rounded-xl sm:rounded-2xl">
+                    <details className="group [&_summary::-webkit-details-marker]:hidden">
+                      <summary className="flex items-center justify-between cursor-pointer list-none select-none py-0.5">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-primary/10 rounded-lg text-primary">
+                            <List className="w-4 h-4" />
+                          </div>
+                          <span className="font-bold text-sm text-slate-900 dark:text-white">
+                            Table of Contents
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-xs font-semibold text-primary px-2.5 py-1 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
+                          <span className="group-open:hidden">Show Chapters</span>
+                          <span className="hidden group-open:inline">Hide Chapters</span>
+                          <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-open:rotate-90" />
+                        </div>
+                      </summary>
+                      <div className="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800 max-h-[50vh] overflow-y-auto pr-1 scrollbar-thin">
+                        <TableOfContents initialHeadings={tocHeadings} />
+                      </div>
+                    </details>
+                  </div>
+                )}
+
+                {/* Key Takeaways + Combined Medical Notice for Ingredient Variant */}
+                {isIngredient ? (
+                  <div className="max-w-[720px] mx-auto space-y-4 mb-8 sm:mb-9">
+                    {post.excerpt && post.excerpt.trim().length > 0 && (() => {
+                      const items = post.excerpt
+                        .split(/(?<=[.?!])\s+/)
+                        .map((s) => s.trim())
+                        .filter((s) => s.length > 10);
+                      const list = items.length > 0 ? items : [post.excerpt];
+                      return (
+                        <section
+                          id="key-takeaways"
+                          aria-label="Key Takeaways"
+                          className="relative overflow-hidden rounded-[16px] bg-[#EAF4EE] dark:bg-[#17362B] border border-[#CBE0D3] dark:border-[#294F40] px-5 py-5 sm:px-6 sm:py-6"
+                        >
+                          {/* Decorative botanical sprig on right */}
+                          <svg
+                            viewBox="0 0 120 140"
+                            fill="none"
+                            aria-hidden="true"
+                            className="pointer-events-none select-none absolute right-2 sm:right-4 -bottom-1 h-[118px] sm:h-[136px] w-auto text-[#106249]/18 dark:text-[#88E3B9]/22"
+                          >
+                            <path
+                              d="M38 136C50 104 66 68 86 32"
+                              stroke="currentColor"
+                              strokeWidth="1.4"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M86 32C78 19 87 7 104 5C105 21 96 31 86 32Z"
+                              stroke="currentColor"
+                              strokeWidth="1.35"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M86 32Q95 19 102 8M92 22L90 15M95 20L100 19"
+                              stroke="currentColor"
+                              strokeWidth="1.15"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M72 57C57 49 51 35 55 21C67 28 74 43 72 57Z"
+                              stroke="currentColor"
+                              strokeWidth="1.35"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M72 57Q63 39 56 24M65 44L58 40M63 38L66 31"
+                              stroke="currentColor"
+                              strokeWidth="1.15"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M68 64C78 52 94 50 108 55C99 67 82 70 68 64Z"
+                              stroke="currentColor"
+                              strokeWidth="1.35"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M68 64Q87 59 104 56M83 60L88 55M89 59L94 63"
+                              stroke="currentColor"
+                              strokeWidth="1.15"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M55 94C38 88 27 75 25 60C40 65 52 78 55 94Z"
+                              stroke="currentColor"
+                              strokeWidth="1.35"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M55 94Q40 78 28 63M44 82L35 80M39 76L41 68"
+                              stroke="currentColor"
+                              strokeWidth="1.15"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M50 104C65 96 81 101 92 114C77 121 60 116 50 104Z"
+                              stroke="currentColor"
+                              strokeWidth="1.35"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M50 104Q71 109 89 113M66 107L73 103M73 109L77 115"
+                              stroke="currentColor"
+                              strokeWidth="1.15"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+
+                          <div className="relative z-10 pr-14 sm:pr-24">
+                            <div className="flex items-center gap-2.5 mb-2.5">
+                              <CheckCircle2
+                                className="w-[18px] h-[18px] text-[#106249] dark:text-[#88E3B9] shrink-0"
+                                strokeWidth={1.85}
+                                aria-hidden="true"
+                              />
+                              <h2 className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#106249] dark:text-[#88E3B9] m-0">
+                                Key Takeaways
+                              </h2>
+                            </div>
+                            {list.length === 1 ? (
+                              <p
+                                className={cn(
+                                  "sd-serif font-semibold leading-[1.48] tracking-[-0.005em] text-[#142F27] dark:text-[#ECF6F0] m-0 max-w-[52ch]",
+                                  list[0].length > 90
+                                    ? "text-[15.5px] sm:text-[17px]"
+                                    : "text-[17px] sm:text-[19px]",
+                                )}
+                              >
+                                {list[0]}
+                              </p>
+                            ) : (
+                              <ul className="space-y-2 m-0 p-0 list-none text-[15.5px] sm:text-[16.5px] leading-[1.6] text-[#1D392F] dark:text-[#E1EDE6]">
+                                {list.map((item, i) => (
+                                  <li key={i} className="flex items-start gap-2.5">
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-1.5 h-1.5 rounded-full bg-[#106249] dark:bg-[#88E3B9] mt-[0.6em] shrink-0"
+                                    />
+                                    <span>{item}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        </section>
+                      );
+                    })()}
+
+                    <section
+                      id="medical-guidance"
+                      aria-label="Medical advice and disclaimer"
+                      className="rounded-[16px] bg-[#FBF5E9] dark:bg-[#261F17] border border-[#E8D5B5] dark:border-[#3D3122] px-5 py-5 sm:px-7 sm:py-6"
+                    >
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <Stethoscope
+                            className="w-5 h-5 text-[#9A5812] dark:text-[#F0B268] shrink-0"
+                            strokeWidth={1.85}
+                            aria-hidden="true"
+                          />
+                          <h3 className="text-[16px] font-bold leading-[1.35] text-[#8C4D0E] dark:text-[#F0B268] m-0">
+                            Talk to your doctor or pharmacist
+                          </h3>
+                        </div>
+                        <p className="mt-2 sm:pl-8 text-[15px] sm:text-[15.5px] leading-[1.65] font-normal not-italic text-[#463623] dark:text-[#DFD8CC] m-0">
+                          The information on this page is for educational purposes only and does not replace professional medical advice. Before starting, stopping, or changing any supplement, talk to your doctor, pharmacist, or a qualified healthcare provider.
+                        </p>
+                      </div>
+
+                      <div
+                        role="separator"
+                        className="my-5 h-px w-full bg-[#E8D5B5] dark:bg-[#3D3122]"
+                      />
+
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <ShieldAlert
+                            className="w-5 h-5 text-[#9A5812] dark:text-[#F0B268] shrink-0"
+                            strokeWidth={1.85}
+                            aria-hidden="true"
+                          />
+                          <h3 className="text-[16px] font-bold leading-[1.35] text-[#8C4D0E] dark:text-[#F0B268] m-0">
+                            Medical disclaimer
+                          </h3>
+                        </div>
+                        <div className="mt-2 sm:pl-8 space-y-2.5 text-[15px] sm:text-[15.5px] leading-[1.65] font-normal not-italic text-[#463623] dark:text-[#DFD8CC]">
+                          <p className="m-0">
+                            This article is for informational purposes only and does not constitute medical advice. Always consult a healthcare professional before starting any new supplement regimen.
+                          </p>
+                          <p className="m-0">
+                            Read our{" "}
+                            <Link
+                              href="/medical-expert-review"
+                              className="text-[#08634B] dark:text-[#88E3B9] underline underline-offset-4 decoration-[#08634B]/60 dark:decoration-[#88E3B9]/60 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08634B] dark:focus-visible:ring-[#88E3B9] rounded-xs"
+                            >
+                              Medical / Expert Review Policy
+                            </Link>{" "}
+                            and{" "}
+                            <Link
+                              href="/medical-disclaimer"
+                              className="text-[#08634B] dark:text-[#88E3B9] underline underline-offset-4 decoration-[#08634B]/60 dark:decoration-[#88E3B9]/60 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08634B] dark:focus-visible:ring-[#88E3B9] rounded-xs"
+                            >
+                              Medical Disclaimer
+                            </Link>{" "}
+                            for details.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                ) : (
+                  <>
+                    {/* Key Takeaways Box — 3-5 quick bullets readable in 30 seconds */}
+                    {post.excerpt && (
+                      <TakeawayBox
+                        items={
+                          post.excerpt
+                            .split(/(?<=[.?!])\s+/)
+                            .map((s) => s.trim())
+                            .filter((s) => s.length > 10).length > 0
+                            ? post.excerpt
+                              .split(/(?<=[.?!])\s+/)
+                              .map((s) => s.trim())
+                              .filter((s) => s.length > 10)
+                            : [post.excerpt]
+                        }
+                      />
+                    )}
+
+                    {/* Doctor / Pharmacist Consultation Callout */}
+                    <DoctorCallout />
+
+                    {/* Medical Disclaimer */}
+                    <div className="mb-6 sm:mb-12 bg-amber-50/60 dark:bg-amber-950/20 border-l-4 border-amber-500 rounded-r-xl sm:rounded-r-2xl p-3.5 sm:p-5 shadow-2xs flex gap-3 sm:gap-4 items-start">
+                      <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-400 uppercase tracking-wider mb-1.5 whitespace-nowrap">
+                          Medical Disclaimer
+                        </h4>
+                        <p className="text-xs sm:text-sm text-amber-900/80 dark:text-amber-200/70 leading-relaxed italic">
+                          This article is for informational purposes only and does
+                          not constitute medical advice. Always consult with a
+                          qualified healthcare professional before starting any new
+                          supplement regimen.
+                        </p>
+                        <p className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/70 leading-relaxed mt-2 sm:mt-2.5">
+                          Read our{" "}
+                          <Link
+                            href="/medical-expert-review"
+                            className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
+                          >
+                            Medical / Expert Review Policy
+                          </Link>{" "}
+                          and{" "}
+                          <Link
+                            href="/medical-disclaimer"
+                            className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
+                          >
+                            Medical Disclaimer
+                          </Link>{" "}
+                          for details.
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 {/* FAQPage JSON-LD from visible FAQ */}
                 {faqSchema && (
@@ -693,9 +1094,14 @@ export default function BlogPostContent({
 
                 {/* Main Article Content */}
                 <div
+                  id="article-content"
                   ref={articleContentRef}
-                  className="prose prose-base sm:prose-lg dark:prose-invert max-w-none blog-content-enhanced break-words
-                  /* Headings and Spacing handled by global css */"
+                  className={cn(
+                    "break-words",
+                    isEditorialLayout
+                      ? "sd-prose"
+                      : "prose prose-base sm:prose-lg dark:prose-invert max-w-none blog-content-enhanced",
+                  )}
                   dangerouslySetInnerHTML={{
                     __html: processedContent,
                   }}
@@ -703,49 +1109,111 @@ export default function BlogPostContent({
 
                 {/* Citations / Sources */}
                 {post.sources && post.sources.length > 0 && (
-                  <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center gap-2.5 mb-4 text-slate-900 dark:text-white">
-                      <div className="bg-emerald-50 dark:bg-emerald-950/60 p-2 rounded-lg border border-emerald-100 dark:border-emerald-800/60">
-                        <Microscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      </div>
-                      <div>
-                        <h3 className="text-base sm:text-lg font-bold m-0 tracking-tight leading-none">
-                          Scientific References
-                        </h3>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider mt-1">
-                          Evidence Based · {post.sources.length} {post.sources.length === 1 ? "Source" : "Sources"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid gap-2">
-                      {post.sources.map((source: Source, index: number) => (
-                        <div
-                          key={index}
-                          className="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-500/40 hover:bg-white dark:hover:bg-slate-900 transition-all duration-200 group/source"
-                        >
-                          <span className="text-emerald-700 dark:text-emerald-400 font-mono text-[11px] font-bold mt-0.5 shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800/50">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <a
-                              href={source.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-slate-900 dark:text-slate-100 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors text-xs sm:text-sm leading-snug"
+                  isEditorialLayout ? (
+                    <section
+                      aria-labelledby="ingredient-sources-heading"
+                      className="max-w-[720px] mx-auto mt-10 sm:mt-12 pt-8 border-t border-[#DCE5DC] dark:border-[#314A40]"
+                    >
+                      <h2
+                        id="ingredient-sources-heading"
+                        className="relative pl-[0.95rem] font-sans text-[clamp(1.375rem,2.1vw,1.8rem)] font-bold tracking-[-0.025em] leading-[1.26] text-[#142F27] dark:text-[#EFF9F3] mb-4 before:content-[''] before:absolute before:left-0 before:top-[0.16em] before:bottom-[0.14em] before:w-[3.5px] before:rounded-full before:bg-[#08634B] dark:before:bg-[#88E3B9]"
+                      >
+                        Sources
+                      </h2>
+                      <ol className="divide-y divide-[#DCE5DC] dark:divide-[#314A40] m-0 p-0 list-none">
+                        {post.sources.map((source: Source, index: number) => {
+                          const isExternal =
+                            Boolean(source.url) &&
+                            /^https?:\/\//i.test(source.url) &&
+                            !source.url.includes("supplementdecoded.com");
+                          return (
+                            <li
+                              key={index}
+                              className="py-3.5 first:pt-1 last:pb-1 grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-2"
                             >
-                              <span className="break-words">{source.title}</span>
-                              <ExternalLink className="w-3 h-3 shrink-0 opacity-50 group-hover/source:opacity-100 transition-opacity" />
-                            </a>
-                            {source.description && (
-                              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed break-words">
-                                {source.description}
-                              </p>
-                            )}
-                          </div>
+                              <span
+                                aria-hidden="true"
+                                className="tabular-nums text-xs font-semibold text-[#52685E] dark:text-[#B3CABE] select-none"
+                              >
+                                {String(index + 1).padStart(2, "0")}
+                              </span>
+                              <div className="min-w-0">
+                                {source.url ? (
+                                  <a
+                                    href={source.url}
+                                    target={isExternal ? "_blank" : undefined}
+                                    rel={isExternal ? "noopener noreferrer" : undefined}
+                                    className="text-[15px] sm:text-[16px] font-medium leading-snug text-[#08634B] dark:text-[#88E3B9] underline underline-offset-3 decoration-[#08634B]/50 dark:decoration-[#88E3B9]/50 hover:decoration-current break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08634B] dark:focus-visible:ring-[#88E3B9] rounded-xs"
+                                  >
+                                    <span>{source.title}</span>
+                                    {isExternal && (
+                                      <ExternalLink
+                                        className="inline-block w-3.5 h-3.5 ml-1.5 -mt-0.5 opacity-75"
+                                        aria-label="(opens in a new tab)"
+                                      />
+                                    )}
+                                  </a>
+                                ) : (
+                                  <span className="text-[15px] sm:text-[16px] font-medium leading-snug text-[#142F27] dark:text-[#EFF9F3] break-words">
+                                    {source.title}
+                                  </span>
+                                )}
+                                {source.description && (
+                                  <p className="text-[13px] sm:text-[14px] text-[#52685E] dark:text-[#B3CABE] mt-1 mb-0 leading-relaxed break-words">
+                                    {source.description}
+                                  </p>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </section>
+                  ) : (
+                    <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center gap-2.5 mb-4 text-slate-900 dark:text-white">
+                        <div className="bg-emerald-50 dark:bg-emerald-950/60 p-2 rounded-lg border border-emerald-100 dark:border-emerald-800/60">
+                          <Microscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         </div>
-                      ))}
+                        <div>
+                          <h3 className="text-base sm:text-lg font-bold m-0 tracking-tight leading-none">
+                            Scientific References
+                          </h3>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider mt-1">
+                            Evidence Based · {post.sources.length} {post.sources.length === 1 ? "Source" : "Sources"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid gap-2">
+                        {post.sources.map((source: Source, index: number) => (
+                          <div
+                            key={index}
+                            className="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-500/40 hover:bg-white dark:hover:bg-slate-900 transition-all duration-200 group/source"
+                          >
+                            <span className="text-emerald-700 dark:text-emerald-400 font-mono text-[11px] font-bold mt-0.5 shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800/50">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <a
+                                href={source.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-slate-900 dark:text-slate-100 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors text-xs sm:text-sm leading-snug"
+                              >
+                                <span className="break-words">{source.title}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0 opacity-50 group-hover/source:opacity-100 transition-opacity" />
+                              </a>
+                              {source.description && (
+                                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed break-words">
+                                  {source.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )
                 )}
               </div>
             </article>
@@ -756,6 +1224,29 @@ export default function BlogPostContent({
                 .map((rawTag: any) => rawTag?.tag || rawTag)
                 .filter((t: any) => t && t.slug && t.name);
               if (validTags.length === 0) return null;
+              if (isEditorialLayout) {
+                return (
+                  <section
+                    aria-label="Related topics"
+                    className="max-w-4xl mx-auto mt-6 sm:mt-8 mb-6 sm:mb-10 px-3.5 sm:px-0"
+                  >
+                    <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#52685E] dark:text-[#B3CABE] mb-3">
+                      Related topics
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {validTags.map((tag: any) => (
+                        <Link
+                          key={tag.id || tag.slug}
+                          href={`/tag/${tag.slug}`}
+                          className="px-3.5 py-1.5 rounded-full bg-[#FFFEFA] dark:bg-[#14231E] border border-[#DCE5DC] dark:border-[#314A40] text-xs sm:text-sm font-medium text-[#142F27] dark:text-[#EFF9F3] hover:bg-[#EAF4EE] dark:hover:bg-[#1B332A] hover:border-[#106249] dark:hover:border-[#88E3B9] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#106249] dark:focus-visible:ring-[#88E3B9]"
+                        >
+                          {tag.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                );
+              }
               return (
                 <div className="mt-6 sm:mt-12 mb-8 sm:mb-16 px-3.5 sm:px-6">
                   <h4 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-3 sm:mb-6 flex items-center gap-3">
@@ -807,8 +1298,17 @@ export default function BlogPostContent({
             )}
 
             {/* Newsletter Subscription */}
-            <div className="mt-6 sm:mt-8 mb-8 sm:mb-16 px-1 sm:px-6">
-              <NewsletterForm />
+            <div
+              className={cn(
+                "mt-6 sm:mt-8 mb-8 sm:mb-16",
+                isEditorialLayout
+                  ? "max-w-4xl mx-auto px-3.5 sm:px-0"
+                  : "px-1 sm:px-6",
+              )}
+            >
+              <NewsletterForm
+                variant={isEditorialLayout ? "ingredient" : "default"}
+              />
             </div>
 
             {/* Prev/Next Navigation */}
@@ -850,9 +1350,27 @@ export default function BlogPostContent({
 
             {/* Related Posts */}
             {relatedPosts && relatedPosts.length > 0 && (
-              <div className="mt-10 sm:mt-20">
-                <div className="flex items-center justify-between mb-4 sm:mb-8 px-2 sm:px-6">
-                  <h3 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+              <div
+                id="recommended-reading"
+                className={cn(
+                  "mt-10 sm:mt-16",
+                  isIngredient && "max-w-4xl mx-auto px-3.5 sm:px-0",
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex items-center justify-between mb-4 sm:mb-6",
+                    !isIngredient && "px-2 sm:px-6",
+                  )}
+                >
+                  <h3
+                    className={cn(
+                      "text-lg sm:text-2xl font-bold tracking-tight",
+                      isIngredient
+                        ? "font-[Georgia,serif] text-[#142F27] dark:text-[#EFF9F3]"
+                        : "font-black text-slate-900 dark:text-white",
+                    )}
+                  >
                     Recommended Reading
                   </h3>
                   <Link
@@ -863,20 +1381,41 @@ export default function BlogPostContent({
                           : `/category/${post.category.slug}`
                         : "/category/supplement-safety"
                     }
-                    className="text-emerald-700 dark:text-emerald-400 hover:underline font-bold text-xs sm:text-sm tracking-wider uppercase"
+                    className={cn(
+                      "hover:underline font-bold text-xs sm:text-sm tracking-wider uppercase",
+                      isIngredient
+                        ? "text-[#08634B] dark:text-[#88E3B9]"
+                        : "text-emerald-700 dark:text-emerald-400",
+                    )}
                   >
                     View All
                   </Link>
                 </div>
-                <div className="px-1 sm:px-6">
-                  <RelatedPosts posts={relatedPosts} currentPostId={post.id} />
+                <div className={cn(!isIngredient && "px-1 sm:px-6")}>
+                  <RelatedPosts
+                    posts={relatedPosts}
+                    currentPostId={post.id}
+                    variant={isIngredient ? "ingredient" : "default"}
+                  />
                 </div>
               </div>
             )}
 
             {/* Footer Share Block */}
-            <div className="mt-10 sm:mt-24 px-1 sm:px-6">
-              <div className="bg-slate-100 dark:bg-[#0D1217] border border-slate-200 dark:border-slate-800 p-5 sm:p-10 rounded-2xl sm:rounded-[2.5rem] shadow-xs sm:shadow-md text-center">
+            <div
+              className={cn(
+                "mt-10 sm:mt-16",
+                isIngredient ? "max-w-4xl mx-auto px-3.5 sm:px-0" : "px-1 sm:px-6",
+              )}
+            >
+              <div
+                className={cn(
+                  "p-5 sm:p-8 text-center",
+                  isIngredient
+                    ? "bg-[#FFFEFA] dark:bg-[#14231E] border border-[#DCE5DC] dark:border-[#314A40] rounded-2xl sm:rounded-3xl"
+                    : "bg-slate-100 dark:bg-[#0D1217] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-[2.5rem] shadow-xs sm:shadow-md",
+                )}
+              >
                 <div className="flex items-center justify-center gap-2 sm:gap-3 text-sm sm:text-lg font-black text-slate-900 dark:text-white uppercase tracking-wider mb-3 sm:mb-6">
                   <Share2 className="w-4 h-4 sm:w-6 sm:h-6 text-emerald-600 dark:text-emerald-400" />
                   <span>Share This Scientific Review</span>

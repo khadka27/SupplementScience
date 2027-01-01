@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 interface NewsletterFormProps {
-  variant?: "default" | "compact" | "inline";
+  variant?: "default" | "compact" | "inline" | "ingredient";
   className?: string;
 }
 
@@ -140,6 +140,89 @@ export function NewsletterForm({
           </div>
         )}
       </div>
+    );
+  }
+
+  if (variant === "ingredient") {
+    return (
+      <section
+        aria-labelledby="ingredient-newsletter-heading"
+        className={cn(
+          "@container rounded-2xl sm:rounded-[20px] bg-[#12352A] dark:bg-[#142F25] border border-[#244E3F] p-5 sm:p-8 text-white",
+          className,
+        )}
+      >
+        <div className="flex items-start gap-3.5 mb-5">
+          <div
+            aria-hidden="true"
+            className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-[#88E3B9] flex items-center justify-center shrink-0"
+          >
+            <Mail className="w-5 h-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3
+              id="ingredient-newsletter-heading"
+              className="font-[Georgia,serif] text-xl sm:text-2xl font-bold text-white tracking-tight m-0"
+            >
+              Subscribe to the Science
+            </h3>
+            <p className="text-sm sm:text-[15px] text-[#CBE2D7] leading-relaxed mt-1 mb-0">
+              Get independent clinical research breakdowns, ingredient safety reviews, and FDA recall updates in your inbox.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="flex flex-col @[460px]:flex-row gap-3">
+            <label htmlFor="ingredient-newsletter-email" className="sr-only">
+              Email address
+            </label>
+            <input
+              id="ingredient-newsletter-email"
+              type="email"
+              placeholder="Enter your email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              disabled={isLoading}
+              className="flex-1 min-h-[48px] px-4 rounded-xl bg-white/95 dark:bg-[#0D1E18] border border-white/20 dark:border-[#2E5747] text-[16px] text-[#142F27] dark:text-[#EFF9F3] placeholder:text-[#52685E] dark:placeholder:text-[#88A89A] focus:outline-none focus:ring-2 focus:ring-[#88E3B9]"
+            />
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="min-h-[48px] px-6 rounded-xl bg-[#88E3B9] hover:bg-[#9FECC8] text-[#0D2A20] text-[15px] font-bold transition-colors inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#12352A] disabled:opacity-60 cursor-pointer"
+            >
+              {isLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin" aria-label="Subscribing" />
+              ) : (
+                "Subscribe"
+              )}
+            </button>
+          </div>
+
+          {message && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={cn(
+                "p-3 rounded-xl flex items-center gap-2 text-sm",
+                message.type === "success"
+                  ? "bg-[#1B4638] text-[#C4F5DE] border border-[#356F5B]"
+                  : "bg-red-950/70 text-red-200 border border-red-800/70",
+              )}
+            >
+              {message.type === "success" && (
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#88E3B9]" aria-hidden="true" />
+              )}
+              <span>{message.text}</span>
+            </div>
+          )}
+
+          <p className="text-xs text-[#A8C6B8] m-0">
+            We respect your privacy. Unsubscribe at any time.
+          </p>
+        </form>
+      </section>
     );
   }
 

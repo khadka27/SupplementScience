@@ -147,7 +147,7 @@ export function Navbar() {
   return (
     <>
       {/* Top announcement strip */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0E3B2F] via-[#1a5c4a] to-[#0E3B2F] text-white text-[11px] font-semibold tracking-wide py-1 text-center flex items-center justify-center gap-4 select-none">
+      <div className="sd-top-announcement fixed top-0 left-0 right-0 z-50 h-6 bg-gradient-to-r from-[#0E3B2F] via-[#1a5c4a] to-[#0E3B2F] text-white text-[11px] font-semibold tracking-wide px-2 text-center flex items-center justify-center gap-4 select-none">
         {trustBadges.map((badge, i) => (
           <span key={badge} className="flex items-center gap-1.5">
             {i > 0 && <span className="w-1 h-1 rounded-full bg-emerald-400 inline-block opacity-60" />}
@@ -175,13 +175,13 @@ export function Navbar() {
           )}
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-14 gap-4 justify-between" suppressHydrationWarning>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-6 xl:px-8">
+          <div className="flex items-center h-14 gap-2 xl:gap-4 justify-between" suppressHydrationWarning>
 
             {/* ── Logo ───────────────────────────────────── */}
             <Link
               href="/"
-              className="flex items-center group shrink-0"
+              className="flex items-center group shrink-0 min-h-[44px]"
               aria-label="SupplementDecoded — Home"
             >
               <Image
@@ -190,13 +190,13 @@ export function Navbar() {
                 width={190}
                 height={38}
                 priority
-                className="h-8 sm:h-9 w-auto object-contain dark:invert opacity-95 group-hover:opacity-100 transition-opacity"
+                className="h-7 sm:h-8 xl:h-9 w-auto object-contain dark:invert opacity-95 group-hover:opacity-100 transition-opacity"
               />
             </Link>
 
             {/* ── Desktop Nav Links ───────────────────────── */}
             <nav
-              className="hidden lg:flex items-center gap-0.5"
+              className="hidden lg:flex items-center gap-0.5 min-w-0"
               aria-label="Main navigation"
             >
               {navItems.map((item) => {
@@ -207,7 +207,7 @@ export function Navbar() {
                     href={item.href}
                     prefetch={false}
                     className={cn(
-                      "relative px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap group",
+                      "relative px-2.5 xl:px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap group",
                       isActive
                         ? "text-[#0E3B2F] dark:text-emerald-400 bg-[#0E3B2F]/8 dark:bg-emerald-500/10"
                         : "text-slate-600 dark:text-slate-300 hover:text-[#0E3B2F] dark:hover:text-emerald-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
@@ -224,9 +224,9 @@ export function Navbar() {
             </nav>
 
             {/* ── Right Controls ───────────────────────────── */}
-            <div className="flex items-center gap-2" suppressHydrationWarning>
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0" suppressHydrationWarning>
 
-              {/* Desktop inline search trigger */}
+              {/* Wide desktop inline search trigger (>= 1280px) */}
               <button
                 id="navbar-search-trigger"
                 type="button"
@@ -234,7 +234,7 @@ export function Navbar() {
                   setSearchOpen(true);
                   setTimeout(() => searchRef.current?.focus(), 50);
                 }}
-                className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-xs font-medium border border-slate-200/80 dark:border-slate-700/80 hover:border-[#0E3B2F]/50 dark:hover:border-emerald-500/50 hover:text-[#0E3B2F] dark:hover:text-emerald-400 transition-all duration-200 cursor-pointer min-w-[180px] group"
+                className="hidden xl:flex items-center gap-2.5 px-3 py-1.5 min-h-[44px] rounded-xl bg-slate-100/90 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-xs font-medium border border-slate-200/80 dark:border-slate-700/80 hover:border-[#0E3B2F]/50 dark:hover:border-emerald-500/50 hover:text-[#0E3B2F] dark:hover:text-emerald-400 transition-all duration-200 cursor-pointer min-w-[180px] shrink-0 whitespace-nowrap group"
                 aria-label="Open search"
                 aria-expanded={searchOpen}
               >
@@ -245,23 +245,27 @@ export function Navbar() {
                 </kbd>
               </button>
 
-              <div className="hidden sm:block">
-                <TextSizeControl />
-              </div>
-              <ModeToggle />
-
-              {/* Mobile search icon */}
+              {/* Compact search icon (< 1280px, prevents wrapping/clipping at 1024-1118px) */}
               <button
                 type="button"
                 onClick={() => {
                   setSearchOpen(true);
                   setTimeout(() => searchRef.current?.focus(), 50);
                 }}
-                className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E7ECE9] dark:hover:bg-slate-700 transition-colors"
+                className="xl:hidden flex items-center justify-center w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E7ECE9] dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 transition-colors shrink-0 cursor-pointer"
                 aria-label="Open search"
+                aria-expanded={searchOpen}
+                title="Search (⌘K)"
               >
                 <Search className="w-4 h-4" />
               </button>
+
+              <div className="hidden sm:flex items-center shrink-0">
+                <TextSizeControl />
+              </div>
+              <div className="shrink-0">
+                <ModeToggle />
+              </div>
 
               {/* Mobile hamburger */}
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -270,7 +274,7 @@ export function Navbar() {
                     aria-label="Open navigation menu"
                     aria-expanded={mobileOpen}
                     aria-controls="mobile-nav"
-                    className="lg:hidden flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#E7ECE9] dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700"
+                    className="lg:hidden flex items-center justify-center w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#E7ECE9] dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700 shrink-0"
                   >
                     {mobileOpen ? (
                       <X className="w-4 h-4 text-slate-700 dark:text-slate-200" aria-hidden="true" />
