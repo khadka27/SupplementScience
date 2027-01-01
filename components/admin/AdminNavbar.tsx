@@ -1,24 +1,22 @@
 "use client";
 
-import { useSession, signOut } from "next-auth/react";
-import { usePathname } from "next/navigation";
+import React from "react";
 import Link from "next/link";
-import { ModeToggle } from "@/components/ModeToggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { usePathname } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import {
-  ExternalLink,
-  Plus,
-  PenLine,
-  FlaskConical,
-  Star,
-  Menu,
   ChevronRight,
-  ShieldCheck,
-  Search,
+  ExternalLink,
   LogOut,
+  Menu,
+  Moon,
+  Palette,
+  Plus,
+  Search,
   Settings,
+  Sun,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,271 +25,278 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const pageMeta: Record<
-  string,
-  { title: string; category: string; description: string }
-> = {
-  "/admin": {
-    title: "Dashboard Overview",
-    category: "HQ",
-    description: "Real-time statistics, publication status, and quick shortcuts.",
-  },
-  "/admin/blogs": {
-    title: "All Articles",
-    category: "Content",
-    description: "Manage, filter, and review all published and draft articles.",
-  },
-  "/admin/blog/new": {
-    title: "Create Article",
-    category: "Drafting",
-    description: "Compose a new clinical monograph or editorial breakdown.",
-  },
-  "/admin/guides": {
-    title: "Safety Guides",
-    category: "Guides",
-    description: "Comprehensive consumer guides and supplement safety protocols.",
-  },
-  "/admin/guides/new": {
-    title: "Publish Safety Guide",
-    category: "Drafting",
-    description: "Draft an evidence-verified comprehensive wellness guide.",
-  },
-  "/admin/ingredients": {
-    title: "Clinical Ingredients",
-    category: "Encyclopedia",
-    description: "Browse and maintain condition-agnostic ingredient profiles.",
-  },
-  "/admin/ingredients/new": {
-    title: "New Monograph",
-    category: "Ingredients",
-    description: "Index a new raw ingredient with RCT dosage analysis.",
-  },
-  "/admin/reviews": {
-    title: "Product Reviews",
-    category: "Testing",
-    description: "Third-party lab evaluations, brand scores, and compliance.",
-  },
-  "/admin/reviews/new": {
-    title: "New Product Review",
-    category: "Testing",
-    description: "Evaluate third-party lab tests and brand compliance.",
-  },
-  "/admin/sections": {
-    title: "Content Sections",
-    category: "Layout",
-    description: "Manage homepage sections, featured feeds, and modules.",
-  },
-  "/admin/categories": {
-    title: "Topic Categories",
-    category: "Taxonomy",
-    description: "Organize medical topics and hub landing pages.",
-  },
-  "/admin/tags": {
-    title: "Tags & Ingredients",
-    category: "Taxonomy",
-    description: "Ingredient dictionary and keyword linkages.",
-  },
-  "/admin/authors": {
-    title: "Expert Authors",
-    category: "People",
-    description: "Manage credentials, bios, and reviewer attributions.",
-  },
-  "/admin/subscribers": {
-    title: "Newsletter Audience",
-    category: "Subscribers",
-    description: "Export email subscribers and track growth metrics.",
-  },
-  "/admin/settings": {
-    title: "Platform Settings",
-    category: "System",
-    description: "SEO defaults, branding, and environment configurations.",
-  },
-};
-
-function getPageMeta(pathname: string): {
-  title: string;
-  category: string;
-  description: string;
-} {
-  if (pageMeta[pathname]) return pageMeta[pathname];
-
-  if (pathname.startsWith("/admin/ingredients/")) {
-    return {
-      title: "Edit Ingredient Monograph",
-      category: "Encyclopedia",
-      description: "Manage clinical dosages, mechanisms, and evidence grade.",
-    };
-  }
-  if (pathname.startsWith("/admin/reviews/")) {
-    return {
-      title: "Edit Product Review",
-      category: "Testing",
-      description: "Manage lab evaluation, brand rating, and evidence score.",
-    };
-  }
-  if (pathname.startsWith("/admin/guides/")) {
-    return {
-      title: "Edit Safety Guide",
-      category: "Guides",
-      description: "Manage consumer protocols and safety guidelines.",
-    };
-  }
-  if (pathname.startsWith("/admin/blog/")) {
-    return {
-      title: "Edit Article",
-      category: "Content",
-      description: "Update clinical article details and editorial metadata.",
-    };
-  }
-
-  return {
-    title: "Editorial Panel",
-    category: "Admin",
-    description: "Manage website content and evidence archives.",
-  };
-}
+import { ADMIN_CREATE_ACTIONS, getTopBarTrail } from "./AdminNavConfig";
+import { useAdminPreferences } from "./AdminThemeProvider";
 
 interface AdminNavbarProps {
   onMobileMenuToggle?: () => void;
+  onOpenCommandPalette?: () => void;
+  menuButtonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
-export function AdminNavbar({ onMobileMenuToggle }: AdminNavbarProps) {
+export function AdminNavbar({
+  onMobileMenuToggle,
+  onOpenCommandPalette,
+  menuButtonRef,
+}: AdminNavbarProps) {
+  const pathname = usePathname() || "/admin";
   const { data: session } = useSession();
-  const pathname = usePathname();
+  const { resolvedDark, patchPreferences } = useAdminPreferences();
+  const trail = getTopBarTrail(pathname);
 
-  const currentMeta = getPageMeta(pathname || "");
+  const toggleTheme = () => {
+    patchPreferences({ theme: resolvedDark ? "light" : "dark" });
+  };
 
   return (
-    <header className="relative shrink-0 z-20 flex h-16 w-full items-center justify-between border-b border-stone-200/90 dark:border-stone-800 bg-white/95 dark:bg-[#070A0E]/95 backdrop-blur-md px-4 sm:px-6 transition-colors select-none">
-      
-      {/* ── Left: Breadcrumb & Title ────────────────────────── */}
-      <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
+    <header
+      className="shrink-0 z-20 flex h-[60px] w-full items-center justify-between gap-2 border-b px-3 sm:px-6 select-none"
+      style={{
+        backgroundColor: "var(--adm-surface)",
+        borderColor: "var(--adm-border)",
+      }}
+    >
+      {/* Left: Mobile Menu Button + Compact Context Trail (no duplicate large H1) */}
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         {onMobileMenuToggle && (
           <button
+            ref={menuButtonRef}
+            type="button"
             onClick={onMobileMenuToggle}
-            className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-700 shrink-0 cursor-pointer"
-            aria-label="Open sidebar"
+            className="md:hidden adm-btn adm-btn-outline adm-btn-sm px-2.5 gap-1.5"
+            aria-label="Open navigation menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Menu</span>
           </button>
         )}
 
-        <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-400 truncate">
-            <span>Admin</span>
-            <ChevronRight className="w-3 h-3 text-slate-300 dark:text-slate-600 shrink-0" />
-            <span className="text-emerald-700 dark:text-emerald-400 font-bold truncate">
-              {currentMeta.category}
-            </span>
-          </div>
-          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate tracking-tight">
-            {currentMeta.title}
-          </h1>
+        <div
+          className="hidden sm:flex items-center gap-1.5 text-[13px] min-w-0 truncate"
+          aria-label="Current location"
+        >
+          <span style={{ color: "var(--adm-text-secondary)" }}>
+            {trail.section}
+          </span>
+          <ChevronRight
+            className="h-3.5 w-3.5 shrink-0"
+            style={{ color: "var(--adm-text-secondary)", opacity: 0.6 }}
+            aria-hidden="true"
+          />
+          <span
+            className="font-semibold truncate"
+            style={{ color: "var(--adm-text)" }}
+          >
+            {trail.page}
+          </span>
         </div>
       </div>
 
-      {/* ── Right Controls ───────────────────────────────────── */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-        
+      {/* Right: Command Palette, Quick Create, Theme Toggle, Profile */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {onOpenCommandPalette && (
+          <>
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="hidden md:inline-flex items-center justify-between gap-3 min-w-[200px] h-9 px-3 rounded-[var(--adm-radius-ctrl)] border text-[13px] cursor-pointer transition-colors hover:bg-[var(--adm-hover)]"
+              style={{
+                backgroundColor: "var(--adm-subtle)",
+                borderColor: "var(--adm-border)",
+                color: "var(--adm-text-secondary)",
+              }}
+              aria-label="Open quick navigation (Ctrl+K)"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Jump to…</span>
+              </span>
+              <kbd
+                className="px-1.5 py-0.5 text-[11px] font-mono rounded border"
+                style={{
+                  backgroundColor: "var(--adm-surface)",
+                  borderColor: "var(--adm-border)",
+                  color: "var(--adm-text-secondary)",
+                }}
+              >
+                ⌘K
+              </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="md:hidden adm-btn adm-btn-outline adm-btn-icon"
+              aria-label="Open quick navigation"
+              title="Jump to (⌘K)"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </>
+        )}
+
         {/* Quick Create Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              size="sm"
-              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-3 sm:px-3.5 shrink-0 cursor-pointer"
+            <button
+              type="button"
+              className="adm-btn adm-btn-primary adm-btn-sm px-2.5 sm:px-3"
+              aria-label="Create content"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span className="hidden sm:inline">Create Content</span>
-            </Button>
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Create</span>
+            </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 rounded-2xl p-1.5 shadow-xl border border-stone-200 dark:border-stone-800 z-50">
-            <DropdownMenuLabel className="text-[10px] uppercase font-bold text-slate-400 px-2 py-1">
-              New Content Type
+          <DropdownMenuContent
+            align="end"
+            className="w-52 p-1.5 z-50"
+            style={{
+              backgroundColor: "var(--adm-surface)",
+              borderColor: "var(--adm-border)",
+              borderRadius: "var(--adm-radius-panel)",
+              boxShadow: "var(--adm-overlay-shadow)",
+              color: "var(--adm-text)",
+            }}
+          >
+            <DropdownMenuLabel
+              className="text-[11px] uppercase tracking-wider font-semibold px-2.5 py-1"
+              style={{ color: "var(--adm-text-secondary)" }}
+            >
+              New Record
             </DropdownMenuLabel>
-            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
-              <Link href="/admin/blog/new" className="flex items-center gap-2.5 py-2">
-                <PenLine className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-xs font-semibold">Standard Article</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
-              <Link href="/admin/guides/new" className="flex items-center gap-2.5 py-2">
-                <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                <span className="text-xs font-semibold">Safety Guide</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
-              <Link href="/admin/ingredients/new" className="flex items-center gap-2.5 py-2">
-                <FlaskConical className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-xs font-semibold">Ingredient Monograph</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
-              <Link href="/admin/reviews/new" className="flex items-center gap-2.5 py-2">
-                <Star className="w-4 h-4 text-amber-500" />
-                <span className="text-xs font-semibold">Product Review</span>
-              </Link>
-            </DropdownMenuItem>
+            {ADMIN_CREATE_ACTIONS.map((action) => {
+              const Icon = action.icon;
+              return (
+                <DropdownMenuItem
+                  key={action.href}
+                  asChild
+                  className="cursor-pointer rounded-[var(--adm-radius-ctrl)]"
+                >
+                  <Link
+                    href={action.href}
+                    className="flex items-center gap-2.5 py-2 text-[13px] font-medium no-underline"
+                  >
+                    <Icon
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: "var(--adm-accent)" }}
+                      aria-hidden="true"
+                    />
+                    <span>{action.title}</span>
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* View Public Site Button */}
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open live site in new tab"
-          className="hidden md:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-800/60 transition-colors shrink-0"
+        {/* Theme Quick Toggle */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="adm-btn adm-btn-outline adm-btn-icon"
+          aria-label={
+            resolvedDark ? "Switch to light mode" : "Switch to dark mode"
+          }
+          title={resolvedDark ? "Light mode" : "Dark mode"}
         >
-          <ExternalLink className="w-3.5 h-3.5" />
-          <span>Live Site</span>
-        </a>
+          {resolvedDark ? (
+            <Sun className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Moon className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
 
-        {/* Theme Toggle */}
-        <div className="shrink-0">
-          <ModeToggle />
-        </div>
-
-        {/* User Profile Dropdown */}
+        {/* Profile Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 p-1 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-900 transition-colors cursor-pointer outline-none shrink-0">
-              <Avatar className="h-8 w-8 rounded-lg border border-emerald-500/20">
-                <AvatarFallback className="bg-emerald-700 text-white text-xs font-bold rounded-lg">
-                  {session?.user?.name?.charAt(0) || "A"}
+            <button
+              type="button"
+              className="flex items-center justify-center rounded-[var(--adm-radius-ctrl)] p-0.5 cursor-pointer hover:bg-[var(--adm-hover)]"
+              aria-label="Account menu"
+            >
+              <Avatar className="h-8 w-8 rounded-lg">
+                <AvatarFallback
+                  className="text-xs font-bold rounded-lg"
+                  style={{
+                    backgroundColor: "var(--adm-accent-soft)",
+                    color: "var(--adm-accent-soft-text)",
+                  }}
+                >
+                  {(session?.user?.name || "A").charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5 shadow-xl border border-stone-200 dark:border-stone-800">
-            <div className="px-3 py-2">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+          <DropdownMenuContent
+            align="end"
+            className="w-56 p-1.5 z-50"
+            style={{
+              backgroundColor: "var(--adm-surface)",
+              borderColor: "var(--adm-border)",
+              borderRadius: "var(--adm-radius-panel)",
+              boxShadow: "var(--adm-overlay-shadow)",
+              color: "var(--adm-text)",
+            }}
+          >
+            <div className="px-2.5 py-2">
+              <p
+                className="text-[13px] font-semibold truncate m-0"
+                style={{ color: "var(--adm-text)" }}
+              >
                 {session?.user?.name || "Administrator"}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <p
+                className="text-[12px] truncate m-0"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
                 {session?.user?.email || "editorial@supplementdecoded.com"}
               </p>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
-              <Link href="/admin/settings" className="flex items-center gap-2 py-1.5 text-xs font-medium">
-                <Settings className="w-4 h-4 text-slate-400" />
-                <span>Account Settings</span>
+            <DropdownMenuItem
+              asChild
+              className="cursor-pointer rounded-[var(--adm-radius-ctrl)]"
+            >
+              <Link
+                href="/admin/settings?tab=appearance"
+                className="flex items-center gap-2 py-2 text-[13px] font-medium no-underline"
+              >
+                <Palette className="h-4 w-4" aria-hidden="true" />
+                <span>Appearance</span>
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
-              <a href="/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-1.5 text-xs font-medium">
-                <ExternalLink className="w-4 h-4 text-slate-400" />
-                <span>View Public Website</span>
+            <DropdownMenuItem
+              asChild
+              className="cursor-pointer rounded-[var(--adm-radius-ctrl)]"
+            >
+              <Link
+                href="/admin/settings"
+                className="flex items-center gap-2 py-2 text-[13px] font-medium no-underline"
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                <span>Settings</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              asChild
+              className="cursor-pointer rounded-[var(--adm-radius-ctrl)]"
+            >
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 py-2 text-[13px] font-medium no-underline"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                <span>View Public Site</span>
               </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => signOut({ callbackUrl: "/admin/login" })}
-              className="rounded-xl cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/40 py-1.5 text-xs font-medium"
+              className="cursor-pointer rounded-[var(--adm-radius-ctrl)] py-2 text-[13px] font-medium"
+              style={{ color: "var(--adm-danger-text)" }}
             >
-              <LogOut className="w-4 h-4 mr-2" />
+              <LogOut className="h-4 w-4 mr-2" aria-hidden="true" />
               <span>Sign Out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -1,0 +1,479 @@
+/* ==========================================================================
+   SUPPLEMENTDECODED ADMIN DESIGN SYSTEM — SCOPED TOKENS & UTILITIES
+   Strictly scoped to .sd-admin-root (and body.sd-admin-active overlays)
+   so the public website remains 100% unaffected.
+   ========================================================================== */
+
+.sd-admin-root,
+body.sd-admin-active [data-radix-popper-content-wrapper],
+body.sd-admin-active [role="dialog"],
+body.sd-admin-active [role="alertdialog"] {
+  --adm-canvas: #F5F7F6;
+  --adm-surface: #FFFFFF;
+  --adm-subtle: #EFF4F1;
+  --adm-text: #14251F;
+  --adm-text-secondary: #51635B;
+  --adm-border: #DDE6E0;
+  --adm-input-border: #C5D4CB;
+  --adm-hover: #EAF1ED;
+  --adm-pressed: #DFEAE4;
+  --adm-disabled-bg: #EEF2F0;
+  --adm-disabled-text: #83948D;
+  --adm-overlay: rgba(13, 20, 18, 0.48);
+
+  /* Accent defaults (dynamically overridden via inline vars from AdminThemeProvider) */
+  --adm-accent: #08654C;
+  --adm-accent-hover: #06513D;
+  --adm-on-accent: #FFFFFF;
+  --adm-selected: #E2F3EA;
+  --adm-accent-soft: #E6F4EC;
+  --adm-accent-soft-text: #06513D;
+  --adm-focus: #08654C;
+
+  /* Independent semantic palette */
+  --adm-success-text: #0B6A44;
+  --adm-success-bg: #E5F6EE;
+  --adm-success-border: #B9E4CF;
+
+  --adm-warning-text: #8F4F06;
+  --adm-warning-bg: #FEF4E4;
+  --adm-warning-border: #F2D3A2;
+
+  --adm-info-text: #135785;
+  --adm-info-bg: #EBF5FC;
+  --adm-info-border: #BBDDF4;
+
+  --adm-danger-text: #B42318;
+  --adm-danger-bg: #FEF0EF;
+  --adm-danger-border: #F6C5C1;
+  --adm-danger-solid: #B42318;
+  --adm-danger-solid-hover: #961B12;
+
+  /* Chart series */
+  --adm-chart-1: #08654C;
+  --adm-chart-2: #1D6FA5;
+  --adm-chart-3: #8F6422;
+  --adm-chart-4: #654EA3;
+  --adm-chart-5: #A34256;
+
+  /* Layout, density, corners & motion */
+  --adm-radius-ctrl: 8px;
+  --adm-radius-panel: 14px;
+  --adm-radius-dialog: 18px;
+  --adm-row-py: 12px;
+  --adm-cell-px: 16px;
+  --adm-card-pad: 20px;
+  --adm-section-gap: 20px;
+  --adm-scale: 1;
+  --adm-container-max: 1280px;
+  --adm-card-shadow: none;
+  --adm-overlay-shadow: 0 14px 36px -12px rgba(20, 37, 31, 0.2), 0 4px 12px -4px rgba(20, 37, 31, 0.08);
+  --adm-font: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --adm-t-fast: 160ms;
+  --adm-t-drawer: 210ms;
+}
+
+.dark .sd-admin-root,
+.dark body.sd-admin-active [data-radix-popper-content-wrapper],
+.dark body.sd-admin-active [role="dialog"],
+.dark body.sd-admin-active [role="alertdialog"] {
+  --adm-canvas: #0D1412;
+  --adm-surface: #141E1B;
+  --adm-subtle: #1D2B26;
+  --adm-text: #F1F7F4;
+  --adm-text-secondary: #B3C4BC;
+  --adm-border: #30433B;
+  --adm-input-border: #3E554B;
+  --adm-hover: #1D2E28;
+  --adm-pressed: #243831;
+  --adm-disabled-bg: #17231F;
+  --adm-disabled-text: #6E847A;
+  --adm-overlay: rgba(5, 10, 8, 0.68);
+
+  --adm-accent: #8CE6BC;
+  --adm-accent-hover: #A3EDD0;
+  --adm-on-accent: #0C2C20;
+  --adm-selected: #1C4032;
+  --adm-accent-soft: #18362B;
+  --adm-accent-soft-text: #9BEAC6;
+  --adm-focus: #8CE6BC;
+
+  --adm-success-text: #83E3B6;
+  --adm-success-bg: #153125;
+  --adm-success-border: #275542;
+
+  --adm-warning-text: #F5C37A;
+  --adm-warning-bg: #2E2214;
+  --adm-warning-border: #523E23;
+
+  --adm-info-text: #8ECAF5;
+  --adm-info-bg: #152936;
+  --adm-info-border: #284C63;
+
+  --adm-danger-text: #FFB4AC;
+  --adm-danger-bg: #361A1A;
+  --adm-danger-border: #632D2D;
+  --adm-danger-solid: #D9483B;
+  --adm-danger-solid-hover: #E55E52;
+
+  --adm-chart-1: #8CE6BC;
+  --adm-chart-2: #7CC0F0;
+  --adm-chart-3: #E6BC7A;
+  --adm-chart-4: #C0B0F2;
+  --adm-chart-5: #ED9FB0;
+
+  --adm-overlay-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.62), 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+}
+
+.sd-admin-root {
+  font-family: var(--adm-font);
+  background-color: var(--adm-canvas);
+  color: var(--adm-text);
+  font-size: calc(14px * var(--adm-scale));
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Override root 18px global font sizing cleanly inside admin without touching public site */
+.sd-admin-root h1,
+.sd-admin-root h2,
+.sd-admin-root h3,
+.sd-admin-root h4 {
+  color: var(--adm-text);
+  letter-spacing: -0.015em;
+}
+
+/* Tabular numerals for metrics, counts, dates */
+.adm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus ring across all interactive admin controls */
+.sd-admin-root :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--adm-focus);
+  outline-offset: 2px;
+}
+
+/* Neutralize global public 44px label rule inside compact admin forms while preserving touch target height on controls */
+.sd-admin-root label[for] {
+  min-height: 0;
+  min-width: 0;
+}
+
+.sd-admin-root .adm-panel {
+  background-color: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius-panel);
+  box-shadow: var(--adm-card-shadow);
+}
+
+.sd-admin-root .adm-subtle-panel {
+  background-color: var(--adm-subtle);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius-panel);
+}
+
+.sd-admin-root .adm-input {
+  min-height: 40px;
+  border-radius: var(--adm-radius-ctrl);
+  border: 1px solid var(--adm-input-border);
+  background-color: var(--adm-surface);
+  color: var(--adm-text);
+  font-size: calc(14px * var(--adm-scale));
+  transition: border-color var(--adm-t-fast) ease, background-color var(--adm-t-fast) ease;
+}
+
+.sd-admin-root .adm-input::placeholder {
+  color: var(--adm-text-secondary);
+  opacity: 0.78;
+}
+
+.sd-admin-root .adm-input:hover:not(:disabled) {
+  border-color: var(--adm-accent);
+}
+
+.sd-admin-root .adm-input[aria-invalid="true"] {
+  border-color: var(--adm-danger-text);
+}
+
+@media (pointer: coarse) {
+  .sd-admin-root .adm-input,
+  .sd-admin-root .adm-btn {
+    min-height: 44px;
+  }
+}
+
+/* Button variants mapped to preferences (solid vs soft treatment) */
+.sd-admin-root .adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--adm-radius-ctrl);
+  font-size: calc(14px * var(--adm-scale));
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition-property: background-color, border-color, color, opacity;
+  transition-duration: var(--adm-t-fast);
+  transition-timing-function: ease;
+}
+
+.sd-admin-root .adm-btn-sm {
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: calc(13px * var(--adm-scale));
+}
+
+.sd-admin-root .adm-btn-icon {
+  min-height: 36px;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+@media (pointer: coarse) {
+  .sd-admin-root .adm-btn-sm,
+  .sd-admin-root .adm-btn-icon {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.sd-admin-root .adm-btn:disabled {
+  background-color: var(--adm-disabled-bg);
+  color: var(--adm-disabled-text);
+  border-color: var(--adm-border);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.sd-admin-root .adm-btn-primary {
+  background-color: var(--adm-accent);
+  color: var(--adm-on-accent);
+  border-color: var(--adm-accent);
+}
+
+.sd-admin-root .adm-btn-primary:hover:not(:disabled) {
+  background-color: var(--adm-accent-hover);
+  border-color: var(--adm-accent-hover);
+}
+
+.sd-admin-root[data-adm-buttons="soft"] .adm-btn-primary {
+  background-color: var(--adm-accent-soft);
+  color: var(--adm-accent-soft-text);
+  border-color: color-mix(in srgb, var(--adm-accent) 32%, transparent);
+}
+
+.sd-admin-root[data-adm-buttons="soft"] .adm-btn-primary:hover:not(:disabled) {
+  background-color: var(--adm-selected);
+  border-color: var(--adm-accent);
+}
+
+.sd-admin-root .adm-btn-secondary {
+  background-color: var(--adm-subtle);
+  color: var(--adm-text);
+  border-color: var(--adm-border);
+}
+
+.sd-admin-root .adm-btn-secondary:hover:not(:disabled) {
+  background-color: var(--adm-hover);
+}
+
+.sd-admin-root .adm-btn-outline {
+  background-color: var(--adm-surface);
+  color: var(--adm-text);
+  border-color: var(--adm-input-border);
+}
+
+.sd-admin-root .adm-btn-outline:hover:not(:disabled) {
+  background-color: var(--adm-hover);
+  border-color: var(--adm-border);
+}
+
+.sd-admin-root .adm-btn-ghost {
+  background-color: transparent;
+  color: var(--adm-text-secondary);
+  border-color: transparent;
+}
+
+.sd-admin-root .adm-btn-ghost:hover:not(:disabled) {
+  background-color: var(--adm-hover);
+  color: var(--adm-text);
+}
+
+.sd-admin-root .adm-btn-danger {
+  background-color: var(--adm-danger-solid);
+  color: #FFFFFF;
+  border-color: var(--adm-danger-solid);
+}
+
+.sd-admin-root .adm-btn-danger:hover:not(:disabled) {
+  background-color: var(--adm-danger-solid-hover);
+}
+
+.sd-admin-root .adm-btn-danger-outline {
+  background-color: var(--adm-danger-bg);
+  color: var(--adm-danger-text);
+  border-color: var(--adm-danger-border);
+}
+
+.sd-admin-root .adm-btn-danger-outline:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+/* Status badges — always paired with icon/dot + clear text */
+.sd-admin-root .adm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: calc(12px * var(--adm-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.sd-admin-root .adm-badge-success {
+  background-color: var(--adm-success-bg);
+  color: var(--adm-success-text);
+  border-color: var(--adm-success-border);
+}
+
+.sd-admin-root .adm-badge-warning {
+  background-color: var(--adm-warning-bg);
+  color: var(--adm-warning-text);
+  border-color: var(--adm-warning-border);
+}
+
+.sd-admin-root .adm-badge-info {
+  background-color: var(--adm-info-bg);
+  color: var(--adm-info-text);
+  border-color: var(--adm-info-border);
+}
+
+.sd-admin-root .adm-badge-danger {
+  background-color: var(--adm-danger-bg);
+  color: var(--adm-danger-text);
+  border-color: var(--adm-danger-border);
+}
+
+.sd-admin-root .adm-badge-neutral {
+  background-color: var(--adm-subtle);
+  color: var(--adm-text-secondary);
+  border-color: var(--adm-border);
+}
+
+/* Admin DataTable — overrides legacy public table !important styles cleanly */
+.sd-admin-root .adm-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius-panel);
+  background-color: var(--adm-surface);
+  box-shadow: var(--adm-card-shadow);
+}
+
+.sd-admin-root .adm-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  background-color: var(--adm-surface) !important;
+  color: var(--adm-text) !important;
+  font-size: calc(14px * var(--adm-scale)) !important;
+  line-height: 1.45 !important;
+  margin: 0 !important;
+}
+
+.sd-admin-root .adm-table thead {
+  background-color: var(--adm-subtle) !important;
+}
+
+.sd-admin-root .adm-table.adm-table-sticky thead th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 5 !important;
+}
+
+.sd-admin-root .adm-table th {
+  padding: 10px var(--adm-cell-px) !important;
+  text-align: left !important;
+  font-size: calc(12px * var(--adm-scale)) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--adm-text-secondary) !important;
+  background-color: var(--adm-subtle) !important;
+  border-bottom: 1px solid var(--adm-border) !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-left: none !important;
+  white-space: nowrap !important;
+}
+
+.sd-admin-root .adm-table th.adm-num-col,
+.sd-admin-root .adm-table td.adm-num-col {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.sd-admin-root .adm-table tbody tr {
+  background-color: var(--adm-surface) !important;
+  transition: background-color var(--adm-t-fast) ease !important;
+}
+
+.sd-admin-root .adm-table.adm-table-striped tbody tr:nth-child(even) {
+  background-color: color-mix(in srgb, var(--adm-subtle) 55%, var(--adm-surface)) !important;
+}
+
+.sd-admin-root .adm-table tbody tr[data-selected="true"] {
+  background-color: var(--adm-selected) !important;
+}
+
+.sd-admin-root .adm-table tbody tr:hover {
+  background-color: var(--adm-hover) !important;
+}
+
+.sd-admin-root .adm-table td {
+  padding: var(--adm-row-py) var(--adm-cell-px) !important;
+  color: var(--adm-text) !important;
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--adm-border) !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-left: none !important;
+  vertical-align: middle !important;
+  min-width: 0 !important;
+  width: auto !important;
+  font-weight: 400 !important;
+}
+
+.sd-admin-root .adm-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+/* Reduced motion support (both OS preference and personal admin preference) */
+.sd-admin-root[data-adm-motion="reduced"],
+.sd-admin-root[data-adm-motion="reduced"] * {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-admin-root,
+  .sd-admin-root * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

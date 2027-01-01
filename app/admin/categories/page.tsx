@@ -1,54 +1,41 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { toast } from "sonner";
-import {
-  Pencil,
-  Trash2,
-  Plus,
-  Loader2,
-  Tag,
-  PenLine,
-  Globe,
-  ImageIcon,
-  Search,
-  X,
-} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  ExternalLink,
+  Folder,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { AdminShell } from "@/components/admin/AdminLayout";
+import {
+  AdminBadge,
+  AdminButton,
+  AdminConfirmDialog,
+  AdminField,
+  AdminPageHeader,
+} from "@/components/admin/ui/AdminPrimitives";
+import {
+  AdminDataList,
+  type AdminColumn,
+  type RowActionItem,
+} from "@/components/admin/list/AdminDataList";
 import { ImageUpload } from "@/components/ImageUpload";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
-interface Category {
+interface CategoryRecord {
   id: string;
   name: string;
   slug: string;
@@ -56,20 +43,38 @@ interface Category {
   metaTitle: string | null;
   metaDescription: string | null;
   imageUrl: string | null;
+  isHub: boolean;
   postCount: number;
+  _count?: { posts: number };
   createdAt: string;
   updatedAt: string;
 }
 
+const slugify = (v: string) =>
+  v
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export default function CategoriesManagementPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [syncingCounts, setSyncingCounts] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<CategoryRecord | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [deleteTarget, setDeleteTarget] = useState<CategoryRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -81,99 +86,48 @@ export default function CategoriesManagementPage() {
     isHub: false,
   });
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async (background = false) => {
     try {
+      if (background) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
       const res = await fetch("/api/admin/categories");
+      if (!res.ok) throw new Error(`Failed to fetch categories (${res.status})`);
       const data = await res.json();
-      setCategories(data);
-    } catch (error) {
-      toast.error("Failed to fetch categories");
+      setCategories(data || []);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not load categories.",
+      );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  useEffect(() => {
+    void fetchCategories(false);
+  }, [fetchCategories]);
 
+  const handleSyncCounts = async () => {
+    setSyncingCounts(true);
     try {
-      const url = editingCategory
-        ? `/api/admin/categories/${editingCategory.id}`
-        : "/api/admin/categories";
-
-      const method = editingCategory ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+      const res = await fetch("/api/admin/categories/sync-counts", {
+        method: "POST",
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to save category");
-      }
-
-      toast.success(editingCategory ? "Category updated" : "Category created");
-      setDialogOpen(false);
-      resetForm();
-      fetchCategories();
-    } catch (error: any) {
-      toast.error(error.message);
+      if (!res.ok) throw new Error("Sync failed");
+      toast.success("Category post counts synchronized");
+      await fetchCategories(true);
+    } catch {
+      toast.error("Failed to sync category counts");
     } finally {
-      setSubmitting(false);
+      setSyncingCounts(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!categoryToDelete) return;
-
-    try {
-      const res = await fetch(`/api/admin/categories/${categoryToDelete}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to delete category");
-      }
-
-      toast.success("Category deleted");
-      setDeleteDialogOpen(false);
-      setCategoryToDelete(null);
-      fetchCategories();
-    } catch (error: any) {
-      toast.error(error.message);
-    }
-  };
-
-  const openEditDialog = (category: Category) => {
-    setEditingCategory(category);
-    setFormData({
-      name: category.name,
-      slug: category.slug,
-      description: category.description || "",
-      metaTitle: category.metaTitle || "",
-      metaDescription: category.metaDescription || "",
-      imageUrl: category.imageUrl || "",
-      isHub: (category as any).isHub || false,
-    });
-    setDialogOpen(true);
-  };
-
-  const openCreateDialog = () => {
-    resetForm();
-    setDialogOpen(true);
-  };
-
-  const resetForm = () => {
-    setEditingCategory(null);
+  const openCreate = () => {
+    setEditing(null);
+    setFormErrors({});
     setFormData({
       name: "",
       slug: "",
@@ -183,322 +137,481 @@ export default function CategoriesManagementPage() {
       imageUrl: "",
       isHub: false,
     });
+    setDialogOpen(true);
   };
 
-  const generateSlug = (name: string) => {
-    return name
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "");
+  const openEdit = (cat: CategoryRecord) => {
+    setEditing(cat);
+    setFormErrors({});
+    setFormData({
+      name: cat.name,
+      slug: cat.slug,
+      description: cat.description || "",
+      metaTitle: cat.metaTitle || "",
+      metaDescription: cat.metaDescription || "",
+      imageUrl: cat.imageUrl || "",
+      isHub: Boolean(cat.isHub),
+    });
+    setDialogOpen(true);
   };
 
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-full">
-          <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      </AdminLayout>
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs: Record<string, string> = {};
+    if (!formData.name.trim()) errs.name = "Name is required";
+    if (!formData.slug.trim()) errs.slug = "Slug is required";
+    if (Object.keys(errs).length > 0) {
+      setFormErrors(errs);
+      return;
+    }
+
+    setSubmitting(true);
+    setFormErrors({});
+    try {
+      const url = editing
+        ? `/api/admin/categories/${editing.id}`
+        : "/api/admin/categories";
+      const res = await fetch(url, {
+        method: editing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save category");
+      toast.success(editing ? "Category updated" : "Category created");
+      setDialogOpen(false);
+      await fetchCategories(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save category");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/categories/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to delete category");
+      toast.success("Category deleted");
+      setDeleteTarget(null);
+      await fetchCategories(true);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to delete category",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.slug.toLowerCase().includes(q) ||
+        (c.description || "").toLowerCase().includes(q),
     );
-  }
+  }, [categories, searchQuery]);
+
+  const getCount = (c: CategoryRecord) => c._count?.posts ?? c.postCount ?? 0;
+
+  const columns: AdminColumn<CategoryRecord>[] = useMemo(
+    () => [
+      {
+        id: "name",
+        header: "Category",
+        required: true,
+        sortable: true,
+        sortValue: (r) => r.name,
+        render: (r) => (
+          <div className="min-w-0 max-w-[320px]">
+            <button
+              type="button"
+              onClick={() => openEdit(r)}
+              className="font-semibold hover:underline text-left bg-transparent border-0 p-0 cursor-pointer block truncate max-w-full"
+              style={{ color: "var(--adm-text)" }}
+            >
+              {r.name}
+            </button>
+            <span
+              className="text-[12px] font-mono block truncate"
+              style={{ color: "var(--adm-text-secondary)" }}
+            >
+              {r.isHub ? `/${r.slug}` : `/category/${r.slug}`}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "description",
+        header: "Description",
+        render: (r) => (
+          <span
+            className="text-[13px] line-clamp-2 max-w-[340px]"
+            style={{ color: "var(--adm-text-secondary)" }}
+          >
+            {r.description || "No description"}
+          </span>
+        ),
+      },
+      {
+        id: "routing",
+        header: "Route Mode",
+        sortable: true,
+        sortValue: (r) => (r.isHub ? "Hub" : "Archive"),
+        render: (r) => (
+          <AdminBadge variant={r.isHub ? "info" : "neutral"} dot>
+            {r.isHub ? "Root Hub" : "Category Archive"}
+          </AdminBadge>
+        ),
+      },
+      {
+        id: "posts",
+        header: "Posts",
+        align: "right",
+        sortable: true,
+        sortValue: (r) => getCount(r),
+        render: (r) => (
+          <Link
+            href={`/admin/blogs?category=${encodeURIComponent(r.slug)}`}
+            className="font-semibold hover:underline no-underline"
+            style={{ color: "var(--adm-accent)" }}
+          >
+            {getCount(r)}
+          </Link>
+        ),
+      },
+    ],
+    [],
+  );
+
+  const rowActions: RowActionItem<CategoryRecord>[] = useMemo(
+    () => [
+      {
+        id: "edit",
+        label: "Edit category",
+        icon: <Pencil className="h-4 w-4" aria-hidden="true" />,
+        onSelect: openEdit,
+      },
+      {
+        id: "posts",
+        label: "View assigned posts",
+        icon: <Folder className="h-4 w-4" aria-hidden="true" />,
+        href: (r) => `/admin/blogs?category=${encodeURIComponent(r.slug)}`,
+      },
+      {
+        id: "public",
+        label: "Open public page",
+        icon: <ExternalLink className="h-4 w-4" aria-hidden="true" />,
+        href: (r) => (r.isHub ? `/${r.slug}` : `/category/${r.slug}`),
+        external: true,
+      },
+      {
+        id: "delete",
+        label: "Delete",
+        icon: <Trash2 className="h-4 w-4" aria-hidden="true" />,
+        destructive: true,
+        separatorBefore: true,
+        onSelect: (r) => setDeleteTarget(r),
+      },
+    ],
+    [],
+  );
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Tag className="h-8 w-8" />
-              Categories
-            </h2>
-            <p className="text-muted-foreground">Manage blog categories</p>
-          </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openCreateDialog}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Category
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingCategory ? "Edit Category" : "Create Category"}
-                </DialogTitle>
-                <DialogDescription>
-                  {editingCategory
-                    ? "Update category information"
-                    : "Add a new category to organize your blog posts"}
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Name *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => {
-                      setFormData({ ...formData, name: e.target.value });
-                      if (!editingCategory) {
-                        setFormData({
-                          ...formData,
-                          name: e.target.value,
-                          slug: generateSlug(e.target.value),
-                        });
-                      }
-                    }}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="slug">Slug *</Label>
-                  <Input
-                    id="slug"
-                    value={formData.slug}
-                    onChange={(e) =>
-                      setFormData({ ...formData, slug: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
-                    rows={3}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Category Image</Label>
-                  <Tabs defaultValue="upload" className="w-full">
-                    <TabsList className="mb-3">
-                      <TabsTrigger value="upload" className="gap-2">
-                        <ImageIcon className="h-4 w-4" /> Upload
-                      </TabsTrigger>
-                      <TabsTrigger value="url" className="gap-2">
-                        <Globe className="h-4 w-4" /> Link URL
-                      </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="upload">
-                      <ImageUpload
-                        value={formData.imageUrl}
-                        onChange={(url) =>
-                          setFormData({ ...formData, imageUrl: url })
-                        }
-                      />
-                    </TabsContent>
-                    <TabsContent value="url">
-                      <Input
-                        id="imageUrl"
-                        type="url"
-                        placeholder="https://..."
-                        value={formData.imageUrl}
-                        onChange={(e) =>
-                          setFormData({ ...formData, imageUrl: e.target.value })
-                        }
-                      />
-                    </TabsContent>
-                  </Tabs>
-                </div>
+    <AdminShell>
+      <AdminPageHeader
+        breadcrumbs={[
+          { label: "Dashboard", href: "/admin" },
+          { label: "Taxonomy" },
+          { label: "Categories" },
+        ]}
+        title="Categories"
+        count={filtered.length}
+        description="Manage health topics, archive copy, SEO metadata, and hub routing."
+        secondaryActions={
+          <AdminButton
+            variant="outline"
+            size="sm"
+            loading={syncingCounts}
+            onClick={handleSyncCounts}
+          >
+            {!syncingCounts && (
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>Sync Counts</span>
+          </AdminButton>
+        }
+        primaryAction={
+          <AdminButton onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>New Category</span>
+          </AdminButton>
+        }
+      />
 
-                <div className="flex items-center space-x-2 border p-3 rounded-md">
-                  <input
-                    type="checkbox"
-                    id="isHub"
-                    checked={formData.isHub}
-                    onChange={(e) =>
-                      setFormData({ ...formData, isHub: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                  />
-                  <div className="space-y-1">
-                    <Label
-                      htmlFor="isHub"
-                      className="cursor-pointer font-medium"
-                    >
-                      Top-Level Hub
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      Enable to create URLs like domain.com/{`{category-slug}`}{" "}
-                      instead of /category/{`{category-slug}`}. Posts will be at
-                      domain.com/{`{category-slug}`}/{`{post-slug}`}.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="metaTitle">Meta Title (SEO)</Label>
-                  <Input
-                    id="metaTitle"
-                    value={formData.metaTitle}
-                    onChange={(e) =>
-                      setFormData({ ...formData, metaTitle: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="metaDescription">
-                    Meta Description (SEO)
-                  </Label>
-                  <Textarea
-                    id="metaDescription"
-                    value={formData.metaDescription}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        metaDescription: e.target.value,
-                      })
-                    }
-                    rows={2}
-                  />
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={submitting}>
-                    {submitting && (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    )}
-                    {editingCategory ? "Update" : "Create"}
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Search Bar */}
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Search categories by name, slug, or description..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-8"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {categories.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()) || c.slug.toLowerCase().includes(searchQuery.toLowerCase()) || c.description?.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 ? (
-          <div className="text-center py-12 bg-white dark:bg-slate-900/60 rounded-2xl border border-stone-200 dark:border-stone-800">
-            <Tag className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-            <h3 className="font-semibold text-slate-800 dark:text-slate-200">No categories found</h3>
-            <p className="text-xs text-slate-500 mt-1">
-              {searchQuery ? `No categories matching "${searchQuery}"` : "Create your first category using the button above."}
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {categories
-              .filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()) || c.slug.toLowerCase().includes(searchQuery.toLowerCase()) || c.description?.toLowerCase().includes(searchQuery.toLowerCase()))
-              .map((category) => (
-                <Card key={category.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <Tag className="w-5 h-5 text-primary" />
-                    <CardTitle className="text-lg">{category.name}</CardTitle>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      asChild
-                      title="Write article in this category"
-                    >
-                      <Link href={`/admin/blog/new?categoryId=${category.id}`}>
-                        <PenLine className="w-4 h-4 text-primary" />
-                      </Link>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEditDialog(category)}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setCategoryToDelete(category.id);
-                        setDeleteDialogOpen(true);
-                      }}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1 mt-1">
-                  <CardDescription className="font-mono text-xs">
-                    /{category.slug}
-                  </CardDescription>
-                  {(category as any).isHub && (
-                    <span className="text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 px-2 py-0.5 rounded-full w-fit font-medium">
-                      HUB (Top Level)
-                    </span>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                {category.description && (
-                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                    {category.description}
-                  </p>
-                )}
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {category.postCount} posts
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(category.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-            ))}
+      <AdminDataList<CategoryRecord>
+        moduleKey="taxonomy_categories"
+        rows={filtered}
+        totalUnfilteredCount={categories.length}
+        getRowId={(r) => r.id}
+        getRecordName={(r) => r.name}
+        columns={columns}
+        rowActions={rowActions}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onRetry={() => void fetchCategories(false)}
+        onRefresh={() => void fetchCategories(true)}
+        searchQuery={searchQuery}
+        onSearchChange={(v) => {
+          setSearchQuery(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Search categories…"
+        onClearAllFilters={() => {
+          setSearchQuery("");
+          setPage(1);
+        }}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSortChange={(k, d) => {
+          setSortKey(k);
+          setSortDir(d);
+        }}
+        page={page}
+        onPageChange={setPage}
+        emptyStateTitle="No categories yet"
+        emptyStateDescription="Create your first health topic category to organize guides and monographs."
+        emptyStateAction={
+          <AdminButton onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Category
+          </AdminButton>
+        }
+        renderMobileCard={(row, actions) => (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => openEdit(row)}
+                  className="font-semibold text-[15px] hover:underline text-left bg-transparent border-0 p-0 cursor-pointer"
+                  style={{ color: "var(--adm-text)" }}
+                >
+                  {row.name}
+                </button>
+                <p
+                  className="text-[12px] font-mono m-0"
+                  style={{ color: "var(--adm-text-secondary)" }}
+                >
+                  {row.isHub ? `/${row.slug}` : `/category/${row.slug}`}
+                </p>
+              </div>
+              {actions}
+            </div>
+            {row.description && (
+              <p
+                className="text-[13px] m-0"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
+                {row.description}
+              </p>
+            )}
+            <div className="flex items-center justify-between pt-1">
+              <AdminBadge variant={row.isHub ? "info" : "neutral"} dot>
+                {row.isHub ? "Root Hub" : "Category Archive"}
+              </AdminBadge>
+              <span
+                className="text-[12.5px] font-semibold adm-num"
+                style={{ color: "var(--adm-accent)" }}
+              >
+                {getCount(row)} {getCount(row) === 1 ? "post" : "posts"}
+              </span>
+            </div>
           </div>
         )}
+      />
 
+      {/* Create / Edit Category Modal */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent
+          className="max-w-xl max-h-[90vh] overflow-y-auto"
+          style={{
+            backgroundColor: "var(--adm-surface)",
+            borderColor: "var(--adm-border)",
+            borderRadius: "var(--adm-radius-dialog)",
+            color: "var(--adm-text)",
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle style={{ color: "var(--adm-text)" }}>
+              {editing ? `Edit “${editing.name}”` : "Create Category"}
+            </DialogTitle>
+            <DialogDescription style={{ color: "var(--adm-text-secondary)" }}>
+              Configure display name, route slug, editorial description, and SEO overrides.
+            </DialogDescription>
+          </DialogHeader>
 
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <AdminField
+              id="cat-name"
+              label="Category Name"
+              required
+              error={formErrors.name}
+            >
+              <input
+                id="cat-name"
+                type="text"
+                value={formData.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  setFormData((prev) => ({
+                    ...prev,
+                    name,
+                    slug: editing ? prev.slug : slugify(name),
+                  }));
+                }}
+                aria-invalid={Boolean(formErrors.name)}
+                className="adm-input w-full px-3"
+              />
+            </AdminField>
 
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Category</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete this category? This action
-                cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDelete}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            <AdminField
+              id="cat-slug"
+              label="URL Slug"
+              required
+              helper={
+                editing
+                  ? "Changing an existing slug changes public URLs."
+                  : "Auto-generated from name."
+              }
+              error={formErrors.slug}
+            >
+              <input
+                id="cat-slug"
+                type="text"
+                value={formData.slug}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, slug: e.target.value }))
+                }
+                aria-invalid={Boolean(formErrors.slug)}
+                className="adm-input w-full px-3 font-mono text-[13px]"
+              />
+            </AdminField>
+
+            <AdminField id="cat-desc" label="Description" optional>
+              <textarea
+                id="cat-desc"
+                rows={3}
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
+                placeholder="Plain-language summary displayed on the /category index…"
+                className="adm-input w-full px-3 py-2 resize-y"
+              />
+            </AdminField>
+
+            <label className="flex items-start gap-2.5 cursor-pointer text-[13px]">
+              <Checkbox
+                checked={formData.isHub}
+                onCheckedChange={(v) =>
+                  setFormData((prev) => ({ ...prev, isHub: Boolean(v) }))
+                }
+                className="mt-0.5"
+              />
+              <span>
+                <strong style={{ color: "var(--adm-text)" }}>
+                  Serve as Root Hub Page
+                </strong>
+                <span
+                  className="block text-[12px]"
+                  style={{ color: "var(--adm-text-secondary)" }}
+                >
+                  Routes to /{formData.slug || "slug"} instead of /category/
+                  {formData.slug || "slug"}.
+                </span>
+              </span>
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminField id="cat-meta-title" label="Meta Title" optional>
+                <input
+                  id="cat-meta-title"
+                  type="text"
+                  value={formData.metaTitle}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      metaTitle: e.target.value,
+                    }))
+                  }
+                  className="adm-input w-full px-3"
+                />
+              </AdminField>
+              <AdminField id="cat-meta-desc" label="Meta Description" optional>
+                <input
+                  id="cat-meta-desc"
+                  type="text"
+                  value={formData.metaDescription}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      metaDescription: e.target.value,
+                    }))
+                  }
+                  className="adm-input w-full px-3"
+                />
+              </AdminField>
+            </div>
+
+            <AdminField id="cat-image" label="Cover Image" optional>
+              <ImageUpload
+                value={formData.imageUrl}
+                onChange={(url) =>
+                  setFormData((prev) => ({ ...prev, imageUrl: url }))
+                }
+              />
+            </AdminField>
+
+            <DialogFooter className="gap-2 pt-2">
+              <AdminButton
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                disabled={submitting}
               >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </AdminLayout>
+                Cancel
+              </AdminButton>
+              <AdminButton type="submit" loading={submitting}>
+                {editing ? "Save Changes" : "Create Category"}
+              </AdminButton>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title={`Delete category “${deleteTarget?.name || ""}”?`}
+        description="Deleting a category removes it permanently. Categories with existing posts may be rejected by the server."
+        confirmLabel="Delete category"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
+    </AdminShell>
   );
 }

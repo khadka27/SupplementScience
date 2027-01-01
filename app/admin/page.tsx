@@ -1,577 +1,893 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { AdminLayout } from "@/components/admin/AdminLayout";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Loader2,
-  FileText,
-  Eye,
-  Users,
-  Mail,
-  Folder,
-  Tags,
-  TrendingUp,
-  BookOpen,
-  FlaskConical,
-  ExternalLink,
-  PlusCircle,
-  Pencil,
+  ArrowRight,
+  Calendar,
   CheckCircle2,
   Clock,
-  ArrowRight,
-  ShieldCheck,
-  Activity,
-  Layers,
-  Star,
+  Eye,
+  FileText,
+  FlaskConical,
+  Mail,
+  Pencil,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
 } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AdminShell } from "@/components/admin/AdminLayout";
+import { useAdminPreferences } from "@/components/admin/AdminThemeProvider";
+import {
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminKpiCard,
+  AdminPageHeader,
+  AdminPanel,
+  AdminSkeletonRows,
+} from "@/components/admin/ui/AdminPrimitives";
+import type { DashboardWidgetId } from "@/lib/admin-preferences";
 
-interface DashboardStats {
+type RangeOption = "7d" | "30d" | "90d" | "all";
+
+interface DashboardPost {
+  id: string;
+  title: string;
+  slug: string;
+  postType: string;
+  status: string;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string | null;
+  author: { id: string; name: string; slug?: string } | null;
+  category: { id: string; name: string; slug?: string } | null;
+}
+
+interface DashboardResponse {
+  range: RangeOption;
   stats: {
     totalPosts: number;
     publishedPosts: number;
     draftPosts: number;
+    scheduledPosts: number;
     totalCategories: number;
     totalTags: number;
     totalAuthors: number;
     totalSubscribers: number;
-    guideCount?: number;
-    blogCount?: number;
-    reviewCount?: number;
-    ingredientCount?: number;
+    guideCount: number;
+    blogCount: number;
+    reviewCount: number;
+    ingredientCount: number;
   };
-  recentPosts: any[];
-  popularPosts: any[];
-  recentSubscribers?: any[];
+  comparisons: {
+    published: { current: number; previous: number } | null;
+    subscribers: { current: number; previous: number } | null;
+  };
+  publishingTrend: Array<{
+    key: string;
+    label: string;
+    published: number;
+    updated: number;
+  }>;
+  categoryBreakdown: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    count: number;
+  }>;
+  recentPosts: DashboardPost[];
+  popularPosts: DashboardPost[];
+  draftQueue: DashboardPost[];
+  recentSubscribers: Array<{
+    id: string;
+    email: string;
+    isActive: boolean;
+    subscribedAt: string;
+  }>;
 }
 
-function getEditUrl(post: any): string {
-  const type = post.postType?.toLowerCase() || "blog";
+function getEditHref(post: DashboardPost): string {
+  const type = (post.postType || "blog").toLowerCase();
   if (type === "guide") return `/admin/guides/${post.slug}`;
   if (type === "ingredient") return `/admin/ingredients/${post.slug}`;
   if (type === "review") return `/admin/reviews/${post.slug}`;
   return `/admin/blog/${post.slug}`;
 }
 
-export default function AdminDashboardPage() {
-  const { data: session } = useSession();
-  const [data, setData] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      const res = await fetch("/api/admin/dashboard");
-      const data = await res.json();
-      setData(data);
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-          <Loader2 className="h-9 w-9 animate-spin text-emerald-600 dark:text-emerald-400" />
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Fetching real-time editorial metrics…
-          </p>
-        </div>
-      </AdminLayout>
-    );
+function formatComparison(
+  comp: { current: number; previous: number } | null,
+  range: RangeOption,
+): { label: string; variant: "success" | "warning" | "neutral" } | undefined {
+  if (!comp || range === "all") return undefined;
+  const { current, previous } = comp;
+  if (previous === 0) {
+    if (current === 0) return { label: "0 in period", variant: "neutral" };
+    return { label: `+${current} new (0 prior)`, variant: "success" };
   }
+  const pct = Math.round(((current - previous) / previous) * 100);
+  if (pct > 0) return { label: `+${pct}% vs prior`, variant: "success" };
+  if (pct < 0) return { label: `${pct}% vs prior`, variant: "warning" };
+  return { label: "0% vs prior", variant: "neutral" };
+}
 
-  const stats = data?.stats || {
-    totalPosts: 0,
-    publishedPosts: 0,
-    draftPosts: 0,
-    totalCategories: 0,
-    totalTags: 0,
-    totalAuthors: 0,
-    totalSubscribers: 0,
-    guideCount: 0,
-    blogCount: 0,
-    reviewCount: 0,
-    ingredientCount: 0,
-  };
-
-  const publishRate = stats.totalPosts > 0
-    ? Math.round((stats.publishedPosts / stats.totalPosts) * 100)
-    : 100;
-
-  const todayStr = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date());
+  });
+}
 
-  return (
-    <AdminLayout>
-      <div className="space-y-8">
-        
-        {/* ── 1. WELCOME & SYSTEM HEALTH BANNER ────────────────────── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-[#0B231B] to-[#07130F] text-white p-6 sm:p-8 border border-emerald-900/60 shadow-xl shadow-emerald-950/20">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-          
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-mono font-semibold border border-emerald-500/30">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Live Platform Status
-                </span>
-                <span className="text-xs text-emerald-200/70 font-medium">
-                  {todayStr}
-                </span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                Welcome back, {session?.user?.name || "Editor"} 👋
-              </h2>
-              <p className="text-sm text-emerald-100/80 mt-1.5 max-w-2xl leading-relaxed">
-                SupplementDecoded editorial console is online. You have{" "}
-                <span className="font-bold text-white">{stats.publishedPosts} published monographs</span>{" "}
-                and <span className="font-bold text-emerald-300">{stats.draftPosts} drafts</span> in progress.
-              </p>
-            </div>
+export default function AdminDashboardPage() {
+  const { preferences } = useAdminPreferences();
+  const [range, setRange] = useState<RangeOption>("30d");
+  const [data, setData] = useState<DashboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-            {/* Quick Action Trigger Buttons */}
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Link href="/admin/blog/new">
-                <Button className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs h-10 px-3.5 rounded-xl shadow-md transition-all active:scale-95">
-                  <PlusCircle className="w-4 h-4 mr-1.5" />
-                  New Article
-                </Button>
-              </Link>
-              <Link href="/admin/guides/new">
-                <Button variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold text-xs h-10 px-3.5 rounded-xl transition-all">
-                  <BookOpen className="w-4 h-4 mr-1.5 text-emerald-300" />
-                  New Guide
-                </Button>
-              </Link>
-              <Link href="/admin/ingredients/new">
-                <Button variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold text-xs h-10 px-3.5 rounded-xl transition-all">
-                  <FlaskConical className="w-4 h-4 mr-1.5 text-violet-300" />
-                  New Ingredient
-                </Button>
-              </Link>
-              <Link href="/admin/reviews/new">
-                <Button variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold text-xs h-10 px-3.5 rounded-xl transition-all">
-                  <Star className="w-4 h-4 mr-1.5 text-rose-300" />
-                  New Review
-                </Button>
-              </Link>
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors"
-                title="View Public Site"
-              >
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-          </div>
-        </div>
+  const loadDashboard = useCallback(
+    async (selectedRange: RangeOption, background = false) => {
+      try {
+        if (background) setRefreshing(true);
+        else setLoading(true);
+        setError(null);
+        const res = await fetch(
+          `/api/admin/dashboard?range=${encodeURIComponent(selectedRange)}`,
+        );
+        if (!res.ok) {
+          throw new Error(`Request failed (${res.status})`);
+        }
+        const json: DashboardResponse = await res.json();
+        setData(json);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load dashboard metrics.",
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [],
+  );
 
-        {/* ── 2. PRIMARY KPI STATS GRID ───────────────────────────── */}
-        <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          
-          {/* Card 1: Total Content */}
-          <Link href="/admin/blogs" className="block group">
-            <Card className="h-full rounded-2xl bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 hover:border-emerald-500/80 dark:hover:border-emerald-500/80 shadow-xs hover:shadow-lg dark:hover:shadow-emerald-950/20 transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
-                  Total Content
-                </CardTitle>
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/40 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <FileText className="w-4 h-4" />
-                </div>
-              </CardHeader>
-              <CardContent className="pt-1">
-                <div className="flex items-baseline justify-between mb-2">
-                  <div className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                    {stats.totalPosts}
-                  </div>
-                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    {publishRate}% Published
-                  </span>
-                </div>
-                {/* Progress bar */}
-                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 rounded-full"
-                    style={{ width: `${publishRate}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-400 mt-2">
-                  {stats.publishedPosts} live • {stats.draftPosts} in draft
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
+  useEffect(() => {
+    void loadDashboard(range, Boolean(data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
 
-          {/* Card 2: Safety Guides */}
-          <Link href="/admin/guides" className="block group">
-            <Card className="h-full rounded-2xl bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 hover:border-emerald-500/80 dark:hover:border-emerald-500/80 shadow-xs hover:shadow-lg dark:hover:shadow-emerald-950/20 transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
-                  Safety Guides
-                </CardTitle>
-                <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/60 dark:border-teal-800/40 text-teal-600 dark:text-teal-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <BookOpen className="w-4 h-4" />
-                </div>
-              </CardHeader>
-              <CardContent className="pt-1">
-                <div className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
-                  {stats.guideCount ?? 0}
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-[11px] font-semibold text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/50">
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>Clinical Protocols</span>
-                </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-400 mt-2">
-                  Comprehensive consumer guides
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
+  const visibleWidgetIds: DashboardWidgetId[] = preferences.dashboardWidgets
+    .filter((w) => w.visible)
+    .map((w) => w.id);
 
-          {/* Card 3: Categories & Taxonomy */}
-          <Link href="/admin/categories" className="block group">
-            <Card className="h-full rounded-2xl bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 hover:border-emerald-500/80 dark:hover:border-emerald-500/80 shadow-xs hover:shadow-lg dark:hover:shadow-emerald-950/20 transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
-                  Taxonomy & Index
-                </CardTitle>
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <FlaskConical className="w-4 h-4" />
-                </div>
-              </CardHeader>
-              <CardContent className="pt-1">
-                <div className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
-                  {stats.totalTags}
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
-                  <span>{stats.totalCategories} Topic Categories</span>
-                </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-400 mt-2">
-                  Monograph tags & raw ingredients
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
+  const stats = data?.stats;
+  const pubComp = formatComparison(data?.comparisons?.published ?? null, range);
+  const subComp = formatComparison(
+    data?.comparisons?.subscribers ?? null,
+    range,
+  );
 
-          {/* Card 4: Subscribers */}
-          <Link href="/admin/subscribers" className="block group">
-            <Card className="h-full rounded-2xl bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 hover:border-emerald-500/80 dark:hover:border-emerald-500/80 shadow-xs hover:shadow-lg dark:hover:shadow-emerald-950/20 transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
-                  Audience Intake
-                </CardTitle>
-                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200/60 dark:border-purple-800/40 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Mail className="w-4 h-4" />
-                </div>
-              </CardHeader>
-              <CardContent className="pt-1">
-                <div className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
-                  {stats.totalSubscribers}
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/50 text-[11px] font-semibold text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/50">
-                  <span>{stats.totalAuthors} Expert Authors</span>
-                </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-400 mt-2">
-                  Direct newsletter subscriber roster
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-        </div>
+  const hasTrendActivity = Boolean(
+    data?.publishingTrend?.some((p) => p.published > 0 || p.updated > 0),
+  );
+  const hasCategoryCounts = Boolean(
+    data?.categoryBreakdown?.some((c) => c.count > 0),
+  );
 
-        {/* ── 3. QUICK ACTIONS GRID ───────────────────────────────── */}
-        <div className="rounded-3xl p-6 bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Editorial Workflows & Shortcuts
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                1-click access to common editorial management routines
-              </p>
-            </div>
-          </div>
+  const renderWidget = (id: DashboardWidgetId) => {
+    if (!data || !stats) return null;
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Link
-              href="/admin/blog/new"
-              className="flex items-start gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-[#121820] hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30 border border-stone-200/80 dark:border-stone-800 hover:border-emerald-300 dark:hover:border-emerald-800/60 transition-all group"
-            >
-              <div className="p-2.5 rounded-xl bg-emerald-600 text-white shadow-xs group-hover:scale-105 transition-transform">
-                <PlusCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-                  Compose Article
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Draft clinical monographs with citations
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/admin/guides/new"
-              className="flex items-start gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-[#121820] hover:bg-teal-50/60 dark:hover:bg-teal-950/30 border border-stone-200/80 dark:border-stone-800 hover:border-teal-300 dark:hover:border-teal-800/60 transition-all group"
-            >
-              <div className="p-2.5 rounded-xl bg-teal-600 text-white shadow-xs group-hover:scale-105 transition-transform">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
-                  Publish Safety Guide
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Create comprehensive topic guides
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/admin/ingredients/new"
-              className="flex items-start gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-[#121820] hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30 border border-stone-200/80 dark:border-stone-800 hover:border-emerald-300 dark:hover:border-emerald-800/60 transition-all group"
-            >
-              <div className="p-2.5 rounded-xl bg-[#0E3B2F] text-emerald-200 shadow-xs group-hover:scale-105 transition-transform">
-                <FlaskConical className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-                  Index Raw Ingredient
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Add ingredient dosage profiles
-                </p>
-              </div>
-            </Link>
-
-            <Link
+    switch (id) {
+      case "kpis":
+        return (
+          <div
+            key="kpis"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
+            style={{ gap: "var(--adm-section-gap)" }}
+          >
+            <AdminKpiCard
+              label="Published Content"
+              value={stats.publishedPosts}
+              delta={pubComp?.label}
+              deltaVariant={pubComp?.variant}
+              subtext={`${stats.totalPosts} total records across ${stats.totalCategories} categories`}
+              href="/admin/blogs?status=published"
+              icon={<CheckCircle2 className="h-4 w-4" />}
+            />
+            <AdminKpiCard
+              label="Drafts in Progress"
+              value={stats.draftPosts}
+              delta={stats.draftPosts > 0 ? "Needs review" : "All clear"}
+              deltaVariant={stats.draftPosts > 0 ? "warning" : "success"}
+              subtext={
+                stats.scheduledPosts > 0
+                  ? `${stats.scheduledPosts} scheduled ahead`
+                  : "No scheduled posts queued"
+              }
+              href="/admin/blogs?status=draft"
+              icon={<Clock className="h-4 w-4" />}
+            />
+            <AdminKpiCard
+              label="Ingredient Monographs"
+              value={stats.ingredientCount}
+              subtext={`${stats.blogCount} articles · ${stats.guideCount} guides · ${stats.reviewCount} reviews`}
+              href="/admin/ingredients"
+              icon={<FlaskConical className="h-4 w-4" />}
+            />
+            <AdminKpiCard
+              label="Newsletter Subscribers"
+              value={stats.totalSubscribers}
+              delta={subComp?.label}
+              deltaVariant={subComp?.variant}
+              subtext={`${stats.totalAuthors} authors · ${stats.totalTags} indexed tags`}
               href="/admin/subscribers"
-              className="flex items-start gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-[#121820] hover:bg-purple-50/60 dark:hover:bg-purple-950/30 border border-stone-200/80 dark:border-stone-800 hover:border-purple-300 dark:hover:border-purple-800/60 transition-all group"
-            >
-              <div className="p-2.5 rounded-xl bg-purple-600 text-white shadow-xs group-hover:scale-105 transition-transform">
-                <Mail className="w-5 h-5" />
-              </div>
+              icon={<Mail className="h-4 w-4" />}
+            />
+          </div>
+        );
+
+      case "trend":
+        return (
+          <AdminPanel
+            key="trend"
+            title="Publishing & Editorial Activity"
+            description={
+              range === "all"
+                ? "Monthly records updated and published across all time (count of records)"
+                : `Records updated and published over the last ${range.replace("d", " days")}`
+            }
+          >
+            {hasTrendActivity ? (
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">
-                  Newsletter Audience
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Export email roster & subscribers
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={data.publishingTrend}
+                      margin={{ top: 8, right: 16, left: -12, bottom: 4 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--adm-border)"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fontSize: 12, fill: "var(--adm-text-secondary)" }}
+                        axisLine={{ stroke: "var(--adm-border)" }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 12, fill: "var(--adm-text-secondary)" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--adm-surface)",
+                          border: "1px solid var(--adm-border)",
+                          borderRadius: "var(--adm-radius-ctrl)",
+                          color: "var(--adm-text)",
+                          fontSize: "13px",
+                          boxShadow: "var(--adm-overlay-shadow)",
+                        }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="published"
+                        name="Published"
+                        stroke="var(--adm-chart-1)"
+                        strokeWidth={2.25}
+                        dot={{ r: 3 }}
+                        activeDot={{ r: 5 }}
+                        isAnimationActive={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="updated"
+                        name="Updated"
+                        stroke="var(--adm-chart-2)"
+                        strokeWidth={2}
+                        strokeDasharray="4 4"
+                        dot={{ r: 2.5 }}
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Accessible legend + keyboard-readable summary */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                  <div className="flex items-center gap-4">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: "var(--adm-chart-1)" }}
+                      />
+                      <span style={{ color: "var(--adm-text-secondary)" }}>
+                        Published (records)
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: "var(--adm-chart-2)" }}
+                      />
+                      <span style={{ color: "var(--adm-text-secondary)" }}>
+                        Updated (records)
+                      </span>
+                    </span>
+                  </div>
+                  <details>
+                    <summary
+                      className="cursor-pointer font-medium hover:underline"
+                      style={{ color: "var(--adm-accent)" }}
+                    >
+                      View data table
+                    </summary>
+                    <div className="mt-2 overflow-x-auto">
+                      <table className="adm-table text-[12px]">
+                        <thead>
+                          <tr>
+                            <th>Period</th>
+                            <th className="adm-num-col">Published</th>
+                            <th className="adm-num-col">Updated</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.publishingTrend
+                            .filter((r) => r.published > 0 || r.updated > 0)
+                            .map((r) => (
+                              <tr key={r.key}>
+                                <td>{r.label}</td>
+                                <td className="adm-num-col">{r.published}</td>
+                                <td className="adm-num-col">{r.updated}</td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            ) : (
+              <div className="py-6 text-center space-y-2">
+                <p
+                  className="text-[14px] font-medium m-0"
+                  style={{ color: "var(--adm-text)" }}
+                >
+                  No publishing activity recorded in this window
+                </p>
+                <p
+                  className="text-[13px] m-0"
+                  style={{ color: "var(--adm-text-secondary)" }}
+                >
+                  Switch to &ldquo;All time&rdquo; to inspect full historical
+                  activity.
+                </p>
+                {range !== "all" && (
+                  <AdminButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRange("all")}
+                    className="mt-2"
+                  >
+                    Show all time
+                  </AdminButton>
+                )}
+              </div>
+            )}
+          </AdminPanel>
+        );
+
+      case "breakdown":
+        return (
+          <AdminPanel
+            key="breakdown"
+            title="Published Guides by Topic"
+            description="Horizontal count of live articles per category"
+            actions={
+              <Link
+                href="/admin/categories"
+                className="text-[13px] font-semibold inline-flex items-center gap-1 hover:underline no-underline"
+                style={{ color: "var(--adm-accent)" }}
+              >
+                <span>Categories</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            }
+          >
+            {hasCategoryCounts ? (
+              <div>
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={data.categoryBreakdown}
+                      layout="vertical"
+                      margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--adm-border)"
+                        horizontal={false}
+                      />
+                      <XAxis
+                        type="number"
+                        allowDecimals={false}
+                        tick={{ fontSize: 12, fill: "var(--adm-text-secondary)" }}
+                        axisLine={{ stroke: "var(--adm-border)" }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="name"
+                        width={126}
+                        tick={{ fontSize: 12, fill: "var(--adm-text)" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--adm-surface)",
+                          border: "1px solid var(--adm-border)",
+                          borderRadius: "var(--adm-radius-ctrl)",
+                          color: "var(--adm-text)",
+                          fontSize: "13px",
+                        }}
+                      />
+                      <Bar
+                        dataKey="count"
+                        name="Published guides"
+                        fill="var(--adm-chart-1)"
+                        radius={[0, 6, 6, 0]}
+                        barSize={16}
+                        isAnimationActive={false}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="sr-only">
+                  {data.categoryBreakdown.map((c) => (
+                    <li key={c.id}>
+                      {c.name}: {c.count} published guides
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p
+                className="text-[13.5px] py-8 text-center m-0"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
+                No published categories with posts yet.
+              </p>
+            )}
+          </AdminPanel>
+        );
+
+      case "queue": {
+        const rows =
+          data.draftQueue.length > 0
+            ? data.draftQueue
+            : data.recentPosts.slice(0, 6);
+        const showingDrafts = data.draftQueue.length > 0;
+        return (
+          <AdminPanel
+            key="queue"
+            title={
+              showingDrafts ? "Editorial Work Queue (Drafts)" : "Recently Updated Records"
+            }
+            description={
+              showingDrafts
+                ? "Unpublished drafts awaiting editorial completion"
+                : "Latest modified monographs, guides, and reviews"
+            }
+            noPadding
+            actions={
+              <Link
+                href={showingDrafts ? "/admin/blogs?status=draft" : "/admin/blogs"}
+                className="text-[13px] font-semibold inline-flex items-center gap-1 hover:underline no-underline"
+                style={{ color: "var(--adm-accent)" }}
+              >
+                <span>Open list</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            }
+          >
+            {rows.length === 0 ? (
+              <div className="p-6 text-center">
+                <p
+                  className="text-[14px] m-0"
+                  style={{ color: "var(--adm-text-secondary)" }}
+                >
+                  No records yet. Create your first monograph or guide to start.
                 </p>
               </div>
-            </Link>
-          </div>
-        </div>
-
-        {/* ── 4. ANALYTICS & LIVE ACTIVITY (DUAL COLUMNS) ─────────── */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          
-          {/* Column A: Most Viewed Articles */}
-          <Card className="rounded-3xl bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <div>
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  Most Popular Articles
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Highest reader viewership and engagement
-                </CardDescription>
-              </div>
-              <Link
-                href="/admin/blogs"
-                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
-              >
-                <span>View all</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <div className="divide-y divide-stone-100 dark:divide-stone-800/60">
-                {data?.popularPosts && data.popularPosts.length > 0 ? (
-                  data.popularPosts.map((post, idx) => (
-                    <div
-                      key={post.id}
-                      className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 group"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
-                          {idx + 1}
-                        </span>
-                        <div className="min-w-0">
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Status</th>
+                      <th className="hidden sm:table-cell">Owner</th>
+                      <th className="hidden md:table-cell adm-num-col">Updated</th>
+                      <th className="adm-num-col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((post) => (
+                      <tr key={post.id}>
+                        <td className="max-w-[320px]">
                           <Link
-                            href={getEditUrl(post)}
-                            className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors line-clamp-1"
+                            href={`/admin/content/${post.slug}`}
+                            className="font-semibold hover:underline block truncate no-underline"
+                            style={{ color: "var(--adm-text)" }}
                           >
                             {post.title}
                           </Link>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                            {post.category?.name || "General"} • By {post.author?.name || "Editorial Staff"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
-                          <Eye className="w-3 h-3" />
-                          <span>{post.viewCount.toLocaleString()}</span>
-                        </span>
-                        <Link
-                          href={getEditUrl(post)}
-                          className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
-                          title="Edit"
+                          <span
+                            className="text-[12px] block truncate"
+                            style={{ color: "var(--adm-text-secondary)" }}
+                          >
+                            {post.category?.name || "Uncategorized"} ·{" "}
+                            {post.postType || "blog"}
+                          </span>
+                        </td>
+                        <td>
+                          <AdminBadge
+                            variant={
+                              post.status === "PUBLISHED" ? "success" : "warning"
+                            }
+                            dot
+                          >
+                            {post.status === "PUBLISHED" ? "Published" : "Draft"}
+                          </AdminBadge>
+                        </td>
+                        <td
+                          className="hidden sm:table-cell text-[13px]"
+                          style={{ color: "var(--adm-text-secondary)" }}
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-slate-500 italic py-6 text-center">
-                    No articles published yet.
-                  </p>
-                )}
+                          {post.author?.name || "Editorial Team"}
+                        </td>
+                        <td
+                          className="hidden md:table-cell adm-num-col text-[13px]"
+                          style={{ color: "var(--adm-text-secondary)" }}
+                        >
+                          {formatShortDate(post.updatedAt)}
+                        </td>
+                        <td className="adm-num-col">
+                          <Link
+                            href={getEditHref(post)}
+                            className="adm-btn adm-btn-outline adm-btn-sm no-underline"
+                            aria-label={`Edit ${post.title}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Edit</span>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </AdminPanel>
+        );
+      }
 
-          {/* Column B: Recent Content Updates */}
-          <Card className="rounded-3xl bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <div>
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  Recent Publications & Drafts
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Latest content created or modified
-                </CardDescription>
-              </div>
+      case "popular":
+        return (
+          <AdminPanel
+            key="popular"
+            title="Top Readership"
+            description="Published articles ranked by recorded page views"
+            noPadding
+            actions={
               <Link
-                href="/admin/blogs"
-                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                href="/admin/blogs?status=published&sort=views"
+                className="text-[13px] font-semibold inline-flex items-center gap-1 hover:underline no-underline"
+                style={{ color: "var(--adm-accent)" }}
               >
-                <span>Manage all</span>
-                <ArrowRight className="w-3 h-3" />
+                <span>All published</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-            </CardHeader>
-            <CardContent>
-              <div className="divide-y divide-stone-100 dark:divide-stone-800/60">
-                {data?.recentPosts && data.recentPosts.length > 0 ? (
-                  data.recentPosts.map((post) => (
-                    <div
-                      key={post.id}
-                      className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 group"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={getEditUrl(post)}
-                          className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors line-clamp-1"
-                        >
-                          {post.title}
-                        </Link>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                          {post.category?.name || "General"} • Type: {post.postType || "blog"}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Badge
-                          variant={post.status === "PUBLISHED" ? "default" : "secondary"}
-                          className={
-                            post.status === "PUBLISHED"
-                              ? "bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold"
-                              : "bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-semibold border border-amber-200 dark:border-amber-800/50"
-                          }
-                        >
-                          {post.status}
-                        </Badge>
-                        <Link
-                          href={getEditUrl(post)}
-                          className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
-                          title="Edit"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-slate-500 italic py-6 text-center">
-                    No articles found.
-                  </p>
-                )}
+            }
+          >
+            {data.popularPosts.length === 0 ? (
+              <p
+                className="p-6 text-center text-[14px] m-0"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
+                No published articles available.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Article</th>
+                      <th className="adm-num-col">Views</th>
+                      <th className="adm-num-col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.popularPosts.map((post) => (
+                      <tr key={post.id}>
+                        <td className="max-w-[300px]">
+                          <Link
+                            href={`/admin/content/${post.slug}`}
+                            className="font-semibold hover:underline block truncate no-underline"
+                            style={{ color: "var(--adm-text)" }}
+                          >
+                            {post.title}
+                          </Link>
+                          <span
+                            className="text-[12px] block truncate"
+                            style={{ color: "var(--adm-text-secondary)" }}
+                          >
+                            {post.category?.name || "General"}
+                          </span>
+                        </td>
+                        <td className="adm-num-col">
+                          <span className="inline-flex items-center gap-1 text-[13px] font-medium">
+                            <Eye
+                              className="h-3.5 w-3.5"
+                              style={{ color: "var(--adm-text-secondary)" }}
+                              aria-hidden="true"
+                            />
+                            {post.viewCount.toLocaleString("en-US")}
+                          </span>
+                        </td>
+                        <td className="adm-num-col">
+                          <Link
+                            href={getEditHref(post)}
+                            className="adm-btn adm-btn-ghost adm-btn-sm no-underline"
+                          >
+                            Edit
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            )}
+          </AdminPanel>
+        );
 
-        {/* ── 5. RECENT SUBSCRIBERS STRIP ──────────────────────────── */}
-        {data?.recentSubscribers && data.recentSubscribers.length > 0 && (
-          <div className="rounded-3xl p-6 bg-white dark:bg-[#0D1217] border border-stone-200/90 dark:border-stone-800 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-purple-600" />
-                  Recent Newsletter Subscribers
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Latest verified readers who subscribed to research digests
-                </p>
-              </div>
+      case "subscribers":
+        return (
+          <AdminPanel
+            key="subscribers"
+            title="Recent Subscribers"
+            description="Latest confirmed newsletter audience records"
+            actions={
               <Link
                 href="/admin/subscribers"
-                className="text-xs font-semibold text-purple-700 dark:text-purple-400 hover:underline flex items-center gap-1"
+                className="text-[13px] font-semibold inline-flex items-center gap-1 hover:underline no-underline"
+                style={{ color: "var(--adm-accent)" }}
               >
-                <span>View all subscribers</span>
-                <ArrowRight className="w-3 h-3" />
+                <span>Manage roster</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
+            }
+          >
+            {data.recentSubscribers.length === 0 ? (
+              <p
+                className="text-[14px] m-0"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
+                No newsletter subscribers recorded yet.
+              </p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 m-0 p-0 list-none">
+                {data.recentSubscribers.map((sub) => (
+                  <li
+                    key={sub.id}
+                    className="adm-subtle-panel p-3 min-w-0 flex flex-col justify-between gap-1.5"
+                  >
+                    <p
+                      className="text-[13px] font-semibold truncate m-0"
+                      style={{ color: "var(--adm-text)" }}
+                    >
+                      {sub.email}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 text-[12px]">
+                      <span
+                        className="adm-num"
+                        style={{ color: "var(--adm-text-secondary)" }}
+                      >
+                        {formatShortDate(sub.subscribedAt)}
+                      </span>
+                      <AdminBadge
+                        variant={sub.isActive ? "success" : "neutral"}
+                        dot
+                      >
+                        {sub.isActive ? "Active" : "Paused"}
+                      </AdminBadge>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </AdminPanel>
+        );
+    }
+  };
+
+  // Group trend + breakdown side-by-side when adjacent in the user's configured widget order
+  const renderOrderedWidgets = () => {
+    const nodes: React.ReactNode[] = [];
+    for (let i = 0; i < visibleWidgetIds.length; i++) {
+      const current = visibleWidgetIds[i];
+      const next = visibleWidgetIds[i + 1];
+      if (
+        (current === "trend" && next === "breakdown") ||
+        (current === "breakdown" && next === "trend")
+      ) {
+        nodes.push(
+          <div
+            key={`${current}-${next}`}
+            className="grid grid-cols-1 lg:grid-cols-12 items-start"
+            style={{ gap: "var(--adm-section-gap)" }}
+          >
+            <div
+              className={
+                current === "trend" ? "lg:col-span-7" : "lg:col-span-5"
+              }
+            >
+              {renderWidget(current)}
+            </div>
+            <div
+              className={next === "trend" ? "lg:col-span-7" : "lg:col-span-5"}
+            >
+              {renderWidget(next)}
+            </div>
+          </div>,
+        );
+        i++;
+        continue;
+      }
+      nodes.push(renderWidget(current));
+    }
+    return nodes;
+  };
+
+  return (
+    <AdminShell>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "Overview" }, { label: "Dashboard" }]}
+        title="Editorial Overview"
+        description="Monitor live publications, drafts needing review, and topic coverage."
+        secondaryActions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex items-center gap-1.5 rounded-[var(--adm-radius-ctrl)] border px-2.5 h-10"
+              style={{
+                backgroundColor: "var(--adm-surface)",
+                borderColor: "var(--adm-input-border)",
+              }}
+            >
+              <Calendar
+                className="h-3.5 w-3.5 shrink-0"
+                style={{ color: "var(--adm-text-secondary)" }}
+                aria-hidden="true"
+              />
+              <label htmlFor="dashboard-range" className="sr-only">
+                Date range
+              </label>
+              <select
+                id="dashboard-range"
+                value={range}
+                onChange={(e) => setRange(e.target.value as RangeOption)}
+                className="bg-transparent text-[13px] font-medium focus:outline-none cursor-pointer"
+                style={{ color: "var(--adm-text)" }}
+              >
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+                <option value="all">All time</option>
+              </select>
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-              {data.recentSubscribers.map((sub: any) => (
-                <div
-                  key={sub.id}
-                  className="p-3 rounded-2xl bg-stone-50 dark:bg-[#121820] border border-stone-200/80 dark:border-stone-800 truncate"
-                >
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                    {sub.email}
-                  </p>
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    {new Date(sub.subscribedAt || sub.createdAt || Date.now()).toLocaleDateString()}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <AdminButton
+              variant="outline"
+              size="icon"
+              onClick={() => loadDashboard(range, true)}
+              loading={refreshing}
+              aria-label="Refresh metrics"
+              title="Refresh metrics"
+            >
+              {!refreshing && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            </AdminButton>
+
+            <Link
+              href="/admin/settings?tab=appearance#dashboard-widgets"
+              className="adm-btn adm-btn-outline adm-btn-sm no-underline hidden sm:inline-flex"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Customize</span>
+            </Link>
           </div>
-        )}
+        }
+        primaryAction={
+          <Link
+            href="/admin/blog/new"
+            className="adm-btn adm-btn-primary no-underline"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>New Article</span>
+          </Link>
+        }
+      />
 
-      </div>
-    </AdminLayout>
+      {loading ? (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="adm-panel h-[132px] animate-pulse"
+                style={{ backgroundColor: "var(--adm-surface)" }}
+              />
+            ))}
+          </div>
+          <AdminSkeletonRows rows={5} />
+        </div>
+      ) : error ? (
+        <AdminEmptyState
+          kind="error"
+          title="Could not load dashboard metrics"
+          description={error}
+          action={
+            <AdminButton onClick={() => loadDashboard(range, false)}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Retry
+            </AdminButton>
+          }
+        />
+      ) : visibleWidgetIds.length === 0 ? (
+        <AdminEmptyState
+          kind="empty"
+          icon={<FileText className="h-5 w-5" />}
+          title="All dashboard widgets are hidden"
+          description="Enable one or more dashboard sections in Appearance settings to restore your overview."
+          action={
+            <Link
+              href="/admin/settings?tab=appearance#dashboard-widgets"
+              className="adm-btn adm-btn-primary no-underline"
+            >
+              Customize Dashboard
+            </Link>
+          }
+        />
+      ) : (
+        <div
+          className="flex flex-col"
+          style={{ gap: "var(--adm-section-gap)" }}
+        >
+          {renderOrderedWidgets()}
+        </div>
+      )}
+    </AdminShell>
   );
 }

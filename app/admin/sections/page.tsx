@@ -1,55 +1,31 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AdminShell } from "@/components/admin/AdminLayout";
 import {
-  Pencil,
-  Trash2,
-  Plus,
-  Loader2,
-  Layers,
-  PenLine,
-  ExternalLink,
-  Globe,
-  ImageIcon,
-  Search,
-  X,
-} from "lucide-react";
-import Link from "next/link";
+  AdminButton,
+  AdminConfirmDialog,
+  AdminField,
+  AdminPageHeader,
+} from "@/components/admin/ui/AdminPrimitives";
+import {
+  AdminDataList,
+  type AdminColumn,
+  type RowActionItem,
+} from "@/components/admin/list/AdminDataList";
 import { ImageUpload } from "@/components/ImageUpload";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
-interface Section {
+interface SectionRecord {
   id: string;
   name: string;
   slug: string;
@@ -62,15 +38,29 @@ interface Section {
   updatedAt: string;
 }
 
+const slugify = (v: string) =>
+  v
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export default function SectionsManagementPage() {
-  const [sections, setSections] = useState<Section[]>([]);
+  const [sections, setSections] = useState<SectionRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [editingSection, setEditingSection] = useState<Section | null>(null);
-  const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
+  const [editing, setEditing] = useState<SectionRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<SectionRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -81,98 +71,28 @@ export default function SectionsManagementPage() {
     imageUrl: "",
   });
 
-  useEffect(() => {
-    fetchSections();
-  }, []);
-
-  const fetchSections = async () => {
+  const fetchSections = useCallback(async (background = false) => {
     try {
+      if (background) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
       const res = await fetch("/api/admin/sections");
-      const data = await res.json();
-      setSections(data);
-    } catch (error) {
-      toast.error("Failed to fetch sections");
+      if (!res.ok) throw new Error(`Failed to fetch sections (${res.status})`);
+      setSections((await res.json()) || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load sections.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  useEffect(() => {
+    void fetchSections(false);
+  }, [fetchSections]);
 
-    try {
-      const url = editingSection
-        ? `/api/admin/sections/${editingSection.id}`
-        : "/api/admin/sections";
-
-      const method = editingSection ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to save section");
-      }
-
-      toast.success(editingSection ? "Section updated" : "Section created");
-      setDialogOpen(false);
-      resetForm();
-      fetchSections();
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!sectionToDelete) return;
-
-    try {
-      const res = await fetch(`/api/admin/sections/${sectionToDelete}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to delete section");
-      }
-
-      toast.success("Section deleted");
-      setDeleteDialogOpen(false);
-      setSectionToDelete(null);
-      fetchSections();
-    } catch (error: any) {
-      toast.error(error.message);
-    }
-  };
-
-  const openEditDialog = (section: Section) => {
-    setEditingSection(section);
-    setFormData({
-      name: section.name,
-      slug: section.slug,
-      description: section.description || "",
-      metaTitle: section.metaTitle || "",
-      metaDescription: section.metaDescription || "",
-      imageUrl: section.imageUrl || "",
-    });
-    setDialogOpen(true);
-  };
-
-  const openCreateDialog = () => {
-    resetForm();
-    setDialogOpen(true);
-  };
-
-  const resetForm = () => {
-    setEditingSection(null);
+  const openCreate = () => {
+    setEditing(null);
     setFormData({
       name: "",
       slug: "",
@@ -181,383 +101,343 @@ export default function SectionsManagementPage() {
       metaDescription: "",
       imageUrl: "",
     });
+    setDialogOpen(true);
   };
 
-  const generateSlug = (name: string) => {
-    return name
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "");
+  const openEdit = (sec: SectionRecord) => {
+    setEditing(sec);
+    setFormData({
+      name: sec.name,
+      slug: sec.slug,
+      description: sec.description || "",
+      metaTitle: sec.metaTitle || "",
+      metaDescription: sec.metaDescription || "",
+      imageUrl: sec.imageUrl || "",
+    });
+    setDialogOpen(true);
   };
 
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-full">
-          <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      </AdminLayout>
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim() || !formData.slug.trim()) {
+      toast.error("Name and slug are required");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(
+        editing ? `/api/admin/sections/${editing.id}` : "/api/admin/sections",
+        {
+          method: editing ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formData),
+        },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save section");
+      toast.success(editing ? "Section updated" : "Section created");
+      setDialogOpen(false);
+      await fetchSections(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save section");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/sections/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to delete section");
+      toast.success("Section deleted");
+      setDeleteTarget(null);
+      await fetchSections(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete section");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sections;
+    return sections.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.slug.toLowerCase().includes(q) ||
+        (s.description || "").toLowerCase().includes(q),
     );
-  }
+  }, [sections, searchQuery]);
+
+  const columns: AdminColumn<SectionRecord>[] = useMemo(
+    () => [
+      {
+        id: "name",
+        header: "Section",
+        required: true,
+        sortable: true,
+        sortValue: (r) => r.name,
+        render: (r) => (
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => openEdit(r)}
+              className="font-semibold hover:underline text-left bg-transparent border-0 p-0 cursor-pointer block truncate"
+              style={{ color: "var(--adm-text)" }}
+            >
+              {r.name}
+            </button>
+            <span
+              className="text-[12px] font-mono"
+              style={{ color: "var(--adm-text-secondary)" }}
+            >
+              /{r.slug}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "description",
+        header: "Description",
+        render: (r) => (
+          <span
+            className="text-[13px] line-clamp-2 max-w-[380px]"
+            style={{ color: "var(--adm-text-secondary)" }}
+          >
+            {r.description || "No description"}
+          </span>
+        ),
+      },
+      {
+        id: "postCount",
+        header: "Posts",
+        align: "right",
+        sortable: true,
+        sortValue: (r) => r.postCount || 0,
+        render: (r) => <span className="font-semibold">{r.postCount || 0}</span>,
+      },
+    ],
+    [],
+  );
+
+  const rowActions: RowActionItem<SectionRecord>[] = useMemo(
+    () => [
+      {
+        id: "edit",
+        label: "Edit section",
+        icon: <Pencil className="h-4 w-4" aria-hidden="true" />,
+        onSelect: openEdit,
+      },
+      {
+        id: "live",
+        label: "Open hub page",
+        icon: <ExternalLink className="h-4 w-4" aria-hidden="true" />,
+        href: (r) => `/${r.slug}`,
+        external: true,
+      },
+      {
+        id: "delete",
+        label: "Delete",
+        icon: <Trash2 className="h-4 w-4" aria-hidden="true" />,
+        destructive: true,
+        separatorBefore: true,
+        onSelect: (r) => setDeleteTarget(r),
+      },
+    ],
+    [],
+  );
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Layers className="h-8 w-8" />
-              Global Authority Sections
-            </h2>
-            <p className="text-muted-foreground">
-              Create top-level content hubs like Ingredients, Safety Measures,
-              How to Choose
-            </p>
-          </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openCreateDialog}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Section
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingSection ? "Edit Section" : "Create Section"}
-                </DialogTitle>
-                <DialogDescription>
-                  {editingSection
-                    ? "Update section information"
-                    : "Create a new global authority section with clean URLs like domain.com/{slug}"}
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Section Name *</Label>
-                  <Input
-                    id="name"
-                    placeholder="e.g., Ingredients, Safety Measures, How to Choose"
-                    value={formData.name}
-                    onChange={(e) => {
-                      setFormData({ ...formData, name: e.target.value });
-                      if (!editingSection) {
-                        setFormData({
-                          ...formData,
-                          name: e.target.value,
-                          slug: generateSlug(e.target.value),
-                        });
-                      }
-                    }}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="slug">URL Slug *</Label>
-                  <Input
-                    id="slug"
-                    placeholder="e.g., ingredients, safety-measures, how-to-choose"
-                    value={formData.slug}
-                    onChange={(e) =>
-                      setFormData({ ...formData, slug: e.target.value })
-                    }
-                    required
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Posts will appear at:{" "}
-                    <code className="bg-muted px-1 py-0.5 rounded">
-                      domain.com/{formData.slug || "{slug}"}/{"{post-slug}"}
-                    </code>
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Brief description of this section..."
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
-                    rows={3}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Header Image</Label>
-                  <Tabs defaultValue="upload" className="w-full">
-                    <TabsList className="mb-3">
-                      <TabsTrigger value="upload" className="gap-2">
-                        <ImageIcon className="h-4 w-4" /> Upload
-                      </TabsTrigger>
-                      <TabsTrigger value="url" className="gap-2">
-                        <Globe className="h-4 w-4" /> Link URL
-                      </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="upload">
-                      <ImageUpload
-                        value={formData.imageUrl}
-                        onChange={(url) =>
-                          setFormData({ ...formData, imageUrl: url })
-                        }
-                      />
-                    </TabsContent>
-                    <TabsContent value="url">
-                      <Input
-                        id="imageUrl"
-                        type="url"
-                        placeholder="https://..."
-                        value={formData.imageUrl}
-                        onChange={(e) =>
-                          setFormData({ ...formData, imageUrl: e.target.value })
-                        }
-                      />
-                    </TabsContent>
-                  </Tabs>
-                </div>
+    <AdminShell>
+      <AdminPageHeader
+        breadcrumbs={[
+          { label: "Dashboard", href: "/admin" },
+          { label: "Taxonomy" },
+          { label: "Content Sections" },
+        ]}
+        title="Content Sections"
+        count={filtered.length}
+        description="Manage root-level editorial hub landing pages and taxonomy pillars."
+        primaryAction={
+          <AdminButton onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>New Section</span>
+          </AdminButton>
+        }
+      />
 
-                <div className="border-t pt-4 space-y-4">
-                  <h4 className="font-semibold text-sm">
-                    SEO Settings (Optional)
-                  </h4>
-                  <div className="space-y-2">
-                    <Label htmlFor="metaTitle">Meta Title</Label>
-                    <Input
-                      id="metaTitle"
-                      placeholder="Leave blank to auto-generate"
-                      value={formData.metaTitle}
-                      onChange={(e) =>
-                        setFormData({ ...formData, metaTitle: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="metaDescription">Meta Description</Label>
-                    <Textarea
-                      id="metaDescription"
-                      placeholder="Leave blank to auto-generate"
-                      value={formData.metaDescription}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          metaDescription: e.target.value,
-                        })
-                      }
-                      rows={2}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={submitting}>
-                    {submitting && (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    )}
-                    {editingSection ? "Update Section" : "Create Section"}
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Search Bar */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input
-              placeholder="Search sections by name, slug, or description..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-9 bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+      <AdminDataList<SectionRecord>
+        moduleKey="taxonomy_sections"
+        rows={filtered}
+        totalUnfilteredCount={sections.length}
+        getRowId={(r) => r.id}
+        getRecordName={(r) => r.name}
+        columns={columns}
+        rowActions={rowActions}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onRetry={() => void fetchSections(false)}
+        onRefresh={() => void fetchSections(true)}
+        searchQuery={searchQuery}
+        onSearchChange={(v) => {
+          setSearchQuery(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Search sections…"
+        onClearAllFilters={() => {
+          setSearchQuery("");
+          setPage(1);
+        }}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSortChange={(k, d) => {
+          setSortKey(k);
+          setSortDir(d);
+        }}
+        page={page}
+        onPageChange={setPage}
+        emptyStateTitle="No content sections configured"
+        emptyStateDescription="Create a hub section to group related guides under a root landing URL."
+        emptyStateAction={
+          <AdminButton onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Section
+          </AdminButton>
+        }
+        renderMobileCard={(row, actions) => (
+          <div className="space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => openEdit(row)}
+                  className="font-semibold text-[15px] hover:underline text-left bg-transparent border-0 p-0 cursor-pointer"
+                  style={{ color: "var(--adm-text)" }}
+                >
+                  {row.name}
+                </button>
+                <p
+                  className="text-[12px] font-mono m-0"
+                  style={{ color: "var(--adm-text-secondary)" }}
+                >
+                  /{row.slug} · {row.postCount || 0} posts
+                </p>
+              </div>
+              {actions}
+            </div>
+            {row.description && (
+              <p
+                className="text-[13px] m-0"
+                style={{ color: "var(--adm-text-secondary)" }}
               >
-                <X className="h-4 w-4" />
-              </button>
+                {row.description}
+              </p>
             )}
           </div>
-          <span className="text-xs text-slate-500 font-medium">
-            {sections.filter((s) => {
-              if (!searchQuery.trim()) return true;
-              const q = searchQuery.toLowerCase().trim();
-              return (
-                s.name.toLowerCase().includes(q) ||
-                s.slug.toLowerCase().includes(q) ||
-                s.description?.toLowerCase().includes(q)
-              );
-            }).length} of {sections.length} hubs
-          </span>
-        </div>
+        )}
+      />
 
-        {(() => {
-          const filtered = sections.filter((s) => {
-            if (!searchQuery.trim()) return true;
-            const q = searchQuery.toLowerCase().trim();
-            return (
-              s.name.toLowerCase().includes(q) ||
-              s.slug.toLowerCase().includes(q) ||
-              s.description?.toLowerCase().includes(q)
-            );
-          });
-
-          if (filtered.length > 0) {
-            return (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((section) => (
-                  <Card key={section.id} className="relative overflow-hidden border border-stone-200/90 dark:border-stone-800 hover:shadow-md transition-shadow">
-                    <div className="absolute top-3 right-3 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-200 dark:border-blue-800/40">
-                      TOP-LEVEL HUB
-                    </div>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-2 flex-1 pr-24">
-                          <Layers className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <CardTitle className="text-base font-bold text-slate-900 dark:text-white truncate">
-                            {section.name}
-                          </CardTitle>
-                        </div>
-                      </div>
-                      <CardDescription className="font-mono text-xs flex items-center gap-1 text-slate-500 mt-1">
-                        <a
-                          href={`/${section.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:underline flex items-center gap-1 hover:text-emerald-600"
-                        >
-                          <span>/{section.slug}</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {section.description && (
-                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
-                          {section.description}
-                        </p>
-                      )}
-
-                      <div className="flex items-center justify-between text-xs border-t border-stone-200/80 dark:border-stone-800 pt-3">
-                        <span className="text-slate-600 dark:text-slate-300 font-semibold">
-                          {section.postCount} articles
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {new Date(section.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-
-                      <div className="flex gap-2 pt-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="flex-1 text-xs font-semibold h-8"
-                          asChild
-                        >
-                          <Link href={`/admin/blog/new?categoryId=${section.id}`}>
-                            <PenLine className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
-                            Write Article
-                          </Link>
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-8 w-8 p-0"
-                          onClick={() => openEditDialog(section)}
-                          title="Edit Section"
-                        >
-                          <Pencil className="w-3.5 h-3.5 text-slate-600" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
-                          onClick={() => {
-                            setSectionToDelete(section.id);
-                            setDeleteDialogOpen(true);
-                          }}
-                          title="Delete Section"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            );
-          }
-
-          if (sections.length > 0) {
-            return (
-              <Card className="border border-dashed border-stone-300 dark:border-stone-800">
-                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                  <Search className="w-8 h-8 text-slate-400 mb-2" />
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    No sections match &quot;{searchQuery}&quot;
-                  </p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSearchQuery("")}
-                    className="mt-3 text-xs"
-                  >
-                    Clear Search
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          }
-
-          return (
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <Layers className="w-12 h-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No sections yet</h3>
-                <p className="text-muted-foreground text-center mb-4 max-w-md">
-                  Create your first authority section like &quot;Ingredients&quot;, &quot;Safety
-                  Measures&quot;, or &quot;How to Choose&quot; to organize your global content.
-                </p>
-                <Button onClick={openCreateDialog}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Your First Section
-                </Button>
-              </CardContent>
-            </Card>
-          );
-        })()}
-
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Section</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete this section? This will not
-                delete the articles, but they will lose their section
-                association.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDelete}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent
+          className="max-w-xl max-h-[90vh] overflow-y-auto"
+          style={{
+            backgroundColor: "var(--adm-surface)",
+            borderColor: "var(--adm-border)",
+            borderRadius: "var(--adm-radius-dialog)",
+            color: "var(--adm-text)",
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle style={{ color: "var(--adm-text)" }}>
+              {editing ? `Edit “${editing.name}”` : "Create Content Section"}
+            </DialogTitle>
+            <DialogDescription style={{ color: "var(--adm-text-secondary)" }}>
+              Hub sections render at /{"{slug}"} on the public website.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <AdminField id="sec-name" label="Section Name" required>
+              <input
+                id="sec-name"
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  setFormData((p) => ({
+                    ...p,
+                    name,
+                    slug: editing ? p.slug : slugify(name),
+                  }));
+                }}
+                className="adm-input w-full px-3"
+              />
+            </AdminField>
+            <AdminField id="sec-slug" label="Slug" required>
+              <input
+                id="sec-slug"
+                type="text"
+                required
+                value={formData.slug}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, slug: e.target.value }))
+                }
+                className="adm-input w-full px-3 font-mono text-[13px]"
+              />
+            </AdminField>
+            <AdminField id="sec-desc" label="Description" optional>
+              <textarea
+                id="sec-desc"
+                rows={3}
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, description: e.target.value }))
+                }
+                className="adm-input w-full px-3 py-2 resize-y"
+              />
+            </AdminField>
+            <AdminField id="sec-image" label="Cover Image" optional>
+              <ImageUpload
+                value={formData.imageUrl}
+                onChange={(url) =>
+                  setFormData((p) => ({ ...p, imageUrl: url }))
+                }
+              />
+            </AdminField>
+            <DialogFooter className="gap-2 pt-2">
+              <AdminButton
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                disabled={submitting}
               >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </AdminLayout>
+                Cancel
+              </AdminButton>
+              <AdminButton type="submit" loading={submitting}>
+                {editing ? "Save Changes" : "Create Section"}
+              </AdminButton>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title={`Delete section “${deleteTarget?.name || ""}”?`}
+        description="This permanently removes the content section hub."
+        confirmLabel="Delete section"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
+    </AdminShell>
   );
 }

@@ -1,40 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus, Loader2, Hash, Search, X } from "lucide-react";
+import { AdminShell } from "@/components/admin/AdminLayout";
+import {
+  AdminButton,
+  AdminConfirmDialog,
+  AdminField,
+  AdminPageHeader,
+} from "@/components/admin/ui/AdminPrimitives";
+import {
+  AdminDataList,
+  type AdminColumn,
+  type RowActionItem,
+} from "@/components/admin/list/AdminDataList";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
-interface Tag {
+interface TagRecord {
   id: string;
   name: string;
   slug: string;
@@ -44,15 +34,29 @@ interface Tag {
   updatedAt: string;
 }
 
+const slugify = (v: string) =>
+  v
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export default function TagsManagementPage() {
-  const [tags, setTags] = useState<Tag[]>([]);
+  const [tags, setTags] = useState<TagRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [editingTag, setEditingTag] = useState<Tag | null>(null);
-  const [tagToDelete, setTagToDelete] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<TagRecord | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TagRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -60,80 +64,34 @@ export default function TagsManagementPage() {
     description: "",
   });
 
-  useEffect(() => {
-    fetchTags();
-  }, []);
-
-  const fetchTags = async () => {
+  const fetchTags = useCallback(async (background = false) => {
     try {
+      if (background) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
       const res = await fetch("/api/admin/tags");
-      const data = await res.json();
-      setTags(data);
-    } catch (error) {
-      toast.error("Failed to fetch tags");
+      if (!res.ok) throw new Error(`Failed to fetch tags (${res.status})`);
+      setTags((await res.json()) || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load tags.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  }, []);
+
+  useEffect(() => {
+    void fetchTags(false);
+  }, [fetchTags]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setFormData({ name: "", slug: "", description: "" });
+    setDialogOpen(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-
-    try {
-      const url = editingTag
-        ? `/api/admin/tags/${editingTag.id}`
-        : "/api/admin/tags";
-
-      const method = editingTag ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to save tag");
-      }
-
-      toast.success(editingTag ? "Tag updated" : "Tag created");
-      setDialogOpen(false);
-      resetForm();
-      fetchTags();
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!tagToDelete) return;
-
-    try {
-      const res = await fetch(`/api/admin/tags/${tagToDelete}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to delete tag");
-      }
-
-      toast.success("Tag deleted");
-      setDeleteDialogOpen(false);
-      setTagToDelete(null);
-      fetchTags();
-    } catch (error: any) {
-      toast.error(error.message);
-    }
-  };
-
-  const openEditDialog = (tag: Tag) => {
-    setEditingTag(tag);
+  const openEdit = (tag: TagRecord) => {
+    setEditing(tag);
     setFormData({
       name: tag.name,
       slug: tag.slug,
@@ -142,233 +100,309 @@ export default function TagsManagementPage() {
     setDialogOpen(true);
   };
 
-  const openCreateDialog = () => {
-    resetForm();
-    setDialogOpen(true);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim() || !formData.slug.trim()) {
+      toast.error("Name and slug are required");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(
+        editing ? `/api/admin/tags/${editing.id}` : "/api/admin/tags",
+        {
+          method: editing ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formData),
+        },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save tag");
+      toast.success(editing ? "Tag updated" : "Tag created");
+      setDialogOpen(false);
+      await fetchTags(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save tag");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const resetForm = () => {
-    setEditingTag(null);
-    setFormData({
-      name: "",
-      slug: "",
-      description: "",
-    });
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/tags/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to delete tag");
+      toast.success("Tag deleted");
+      setDeleteTarget(null);
+      await fetchTags(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete tag");
+    } finally {
+      setDeleting(false);
+    }
   };
 
-  const generateSlug = (name: string) => {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-  };
-
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-full">
-          <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      </AdminLayout>
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tags;
+    return tags.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.slug.toLowerCase().includes(q) ||
+        (t.description || "").toLowerCase().includes(q),
     );
-  }
+  }, [tags, searchQuery]);
+
+  const columns: AdminColumn<TagRecord>[] = useMemo(
+    () => [
+      {
+        id: "name",
+        header: "Tag",
+        required: true,
+        sortable: true,
+        sortValue: (r) => r.name,
+        render: (r) => (
+          <div>
+            <button
+              type="button"
+              onClick={() => openEdit(r)}
+              className="font-semibold hover:underline text-left bg-transparent border-0 p-0 cursor-pointer block"
+              style={{ color: "var(--adm-text)" }}
+            >
+              {r.name}
+            </button>
+            <span
+              className="text-[12px] font-mono"
+              style={{ color: "var(--adm-text-secondary)" }}
+            >
+              /tag/{r.slug}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "description",
+        header: "Description",
+        render: (r) => (
+          <span
+            className="text-[13px] line-clamp-2 max-w-[380px]"
+            style={{ color: "var(--adm-text-secondary)" }}
+          >
+            {r.description || "—"}
+          </span>
+        ),
+      },
+      {
+        id: "postCount",
+        header: "Tagged Posts",
+        align: "right",
+        sortable: true,
+        sortValue: (r) => r.postCount || 0,
+        render: (r) => <span className="font-semibold">{r.postCount || 0}</span>,
+      },
+    ],
+    [],
+  );
+
+  const rowActions: RowActionItem<TagRecord>[] = useMemo(
+    () => [
+      {
+        id: "edit",
+        label: "Edit tag",
+        icon: <Pencil className="h-4 w-4" aria-hidden="true" />,
+        onSelect: openEdit,
+      },
+      {
+        id: "public",
+        label: "Open public tag archive",
+        icon: <ExternalLink className="h-4 w-4" aria-hidden="true" />,
+        href: (r) => `/tag/${r.slug}`,
+        external: true,
+      },
+      {
+        id: "delete",
+        label: "Delete",
+        icon: <Trash2 className="h-4 w-4" aria-hidden="true" />,
+        destructive: true,
+        separatorBefore: true,
+        onSelect: (r) => setDeleteTarget(r),
+      },
+    ],
+    [],
+  );
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Hash className="h-8 w-8" />
-              Tags
-            </h2>
-            <p className="text-muted-foreground">Manage blog tags</p>
-          </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openCreateDialog}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Tag
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingTag ? "Edit Tag" : "Create Tag"}
-                </DialogTitle>
-                <DialogDescription>
-                  {editingTag
-                    ? "Update tag information"
-                    : "Add a new tag to label your blog posts"}
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Name *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => {
-                      setFormData({ ...formData, name: e.target.value });
-                      if (!editingTag) {
-                        setFormData({
-                          ...formData,
-                          name: e.target.value,
-                          slug: generateSlug(e.target.value),
-                        });
-                      }
-                    }}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="slug">Slug *</Label>
-                  <Input
-                    id="slug"
-                    value={formData.slug}
-                    onChange={(e) =>
-                      setFormData({ ...formData, slug: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
-                    rows={3}
-                  />
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={submitting}>
-                    {submitting && (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    )}
-                    {editingTag ? "Update" : "Create"}
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
+    <AdminShell>
+      <AdminPageHeader
+        breadcrumbs={[
+          { label: "Dashboard", href: "/admin" },
+          { label: "Taxonomy" },
+          { label: "Tags & Topics" },
+        ]}
+        title="Tags & Topics"
+        count={filtered.length}
+        description="Manage cross-cutting compound tags and internal topic links."
+        primaryAction={
+          <AdminButton onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>New Tag</span>
+          </AdminButton>
+        }
+      />
 
-        {/* Search Bar */}
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Search tags by name or slug..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-8"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {tags.filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()) || t.slug.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 ? (
-          <div className="text-center py-12 bg-white dark:bg-slate-900/60 rounded-2xl border border-stone-200 dark:border-stone-800">
-            <Hash className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-            <h3 className="font-semibold text-slate-800 dark:text-slate-200">No tags found</h3>
-            <p className="text-xs text-slate-500 mt-1">
-              {searchQuery ? `No tags matching "${searchQuery}"` : "Create your first tag using the button above."}
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {tags
-              .filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()) || t.slug.toLowerCase().includes(searchQuery.toLowerCase()))
-              .map((tag) => (
-                <Card key={tag.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <Hash className="w-5 h-5 text-blue-600" />
-                    <CardTitle className="text-lg">{tag.name}</CardTitle>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEditDialog(tag)}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setTagToDelete(tag.id);
-                        setDeleteDialogOpen(true);
-                      }}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                </div>
-                <CardDescription className="font-mono text-xs">
-                  #{tag.slug}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {tag.description && (
-                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                    {tag.description}
-                  </p>
-                )}
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {tag.postCount} posts
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(tag.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-            ))}
+      <AdminDataList<TagRecord>
+        moduleKey="taxonomy_tags"
+        rows={filtered}
+        totalUnfilteredCount={tags.length}
+        getRowId={(r) => r.id}
+        getRecordName={(r) => r.name}
+        columns={columns}
+        rowActions={rowActions}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onRetry={() => void fetchTags(false)}
+        onRefresh={() => void fetchTags(true)}
+        searchQuery={searchQuery}
+        onSearchChange={(v) => {
+          setSearchQuery(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Search tags…"
+        onClearAllFilters={() => {
+          setSearchQuery("");
+          setPage(1);
+        }}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSortChange={(k, d) => {
+          setSortKey(k);
+          setSortDir(d);
+        }}
+        page={page}
+        onPageChange={setPage}
+        emptyStateTitle="No tags created yet"
+        emptyStateDescription="Add topic or ingredient tags to connect related monographs across the library."
+        emptyStateAction={
+          <AdminButton onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Tag
+          </AdminButton>
+        }
+        renderMobileCard={(row, actions) => (
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => openEdit(row)}
+                className="font-semibold text-[15px] hover:underline text-left bg-transparent border-0 p-0 cursor-pointer"
+                style={{ color: "var(--adm-text)" }}
+              >
+                {row.name}
+              </button>
+              <p
+                className="text-[12px] font-mono m-0 mt-0.5"
+                style={{ color: "var(--adm-text-secondary)" }}
+              >
+                /tag/{row.slug} · {row.postCount || 0} posts
+              </p>
+            </div>
+            {actions}
           </div>
         )}
+      />
 
-
-
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Tag</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete this tag? This action cannot be
-                undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDelete}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent
+          className="max-w-md"
+          style={{
+            backgroundColor: "var(--adm-surface)",
+            borderColor: "var(--adm-border)",
+            borderRadius: "var(--adm-radius-dialog)",
+            color: "var(--adm-text)",
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle style={{ color: "var(--adm-text)" }}>
+              {editing ? `Edit “${editing.name}”` : "Create Tag"}
+            </DialogTitle>
+            <DialogDescription style={{ color: "var(--adm-text-secondary)" }}>
+              Tags connect related ingredients and safety topics.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <AdminField id="tag-name" label="Tag Name" required>
+              <input
+                id="tag-name"
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  setFormData((p) => ({
+                    ...p,
+                    name,
+                    slug: editing ? p.slug : slugify(name),
+                  }));
+                }}
+                className="adm-input w-full px-3"
+              />
+            </AdminField>
+            <AdminField id="tag-slug" label="Slug" required>
+              <input
+                id="tag-slug"
+                type="text"
+                required
+                value={formData.slug}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, slug: e.target.value }))
+                }
+                className="adm-input w-full px-3 font-mono text-[13px]"
+              />
+            </AdminField>
+            <AdminField id="tag-desc" label="Description" optional>
+              <textarea
+                id="tag-desc"
+                rows={3}
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, description: e.target.value }))
+                }
+                className="adm-input w-full px-3 py-2 resize-y"
+              />
+            </AdminField>
+            <DialogFooter className="gap-2 pt-2">
+              <AdminButton
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                disabled={submitting}
               >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </AdminLayout>
+                Cancel
+              </AdminButton>
+              <AdminButton type="submit" loading={submitting}>
+                {editing ? "Save Changes" : "Create Tag"}
+              </AdminButton>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title={`Delete tag “${deleteTarget?.name || ""}”?`}
+        description="This removes the tag and unlinks it from associated articles."
+        confirmLabel="Delete tag"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
+    </AdminShell>
   );
 }
